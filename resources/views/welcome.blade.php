@@ -6,6 +6,8 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>SIMKO | Manajemen Keuangan Organisasi</title>
 
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css">
+
     <style>
         * {
             margin: 0;
@@ -234,7 +236,7 @@
 
             <div class="hero-buttons">
                 <a href="{{ route('login') }}" class="btn btn-primary">
-                    Masuk ke SIMKO →
+                    Masuk ke SIMKO <i class="fas fa-arrow-right"></i>
                 </a>
 
                 <a href="{{ route('register') }}" class="btn btn-login">
@@ -244,7 +246,7 @@
         </section>
 
         <section class="illustration">
-            <div class="illustration-icon">📊</div>
+            <div class="illustration-icon"><i class="fas fa-chart-pie"></i></div>
             <h2>Keuangan Lebih Terorganisir</h2>
 
             <p>
@@ -254,10 +256,10 @@
             </p>
 
             <div class="features">
-                <div class="feature"><span>💰</span>Anggaran</div>
-                <div class="feature"><span>📝</span>Pengajuan Dana</div>
-                <div class="feature"><span>📈</span>Laporan</div>
-                <div class="feature"><span>🔒</span>Keamanan</div>
+                <div class="feature"><span><i class="fas fa-money-bill-wave"></i></span>Anggaran</div>
+                <div class="feature"><span><i class="fas fa-pen-to-square"></i></span>Pengajuan Dana</div>
+                <div class="feature"><span><i class="fas fa-chart-line"></i></span>Laporan</div>
+                <div class="feature"><span><i class="fas fa-lock"></i></span>Keamanan</div>
             </div>
         </section>
     </main>

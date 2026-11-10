@@ -115,7 +115,7 @@
 <div class="ketua-dashboard">
 
     <div class="welcome-card">
-        <h1>Selamat Datang, {{ auth()->user()->name }} 👋</h1>
+        <h1>Selamat Datang, {{ auth()->user()->name }} <i class="fas fa-hand"></i></h1>
         <p>
             Pantau kondisi keuangan organisasi, tinjau pengajuan dana,
             dan lakukan persetujuan sesuai kewenangan Anda sebagai Ketua.
@@ -127,7 +127,7 @@
         <div class="stat-card">
             <div class="stat-header">
                 <div class="stat-title">Pengajuan Menunggu</div>
-                <div class="stat-icon">⏳</div>
+                <div class="stat-icon"><i class="fas fa-hourglass-half"></i></div>
             </div>
             <div class="stat-value">{{ $pendingCount }}</div>
             <div class="stat-description">Menunggu keputusan Ketua</div>
@@ -136,7 +136,7 @@
         <div class="stat-card">
             <div class="stat-header">
                 <div class="stat-title">Pengajuan Disetujui</div>
-                <div class="stat-icon">✅</div>
+                <div class="stat-icon"><i class="fas fa-circle-check"></i></div>
             </div>
             <div class="stat-value">{{ $approvedCount }}</div>
             <div class="stat-description">Total pengajuan disetujui</div>
@@ -145,7 +145,7 @@
         <div class="stat-card">
             <div class="stat-header">
                 <div class="stat-title">Perlu Revisi</div>
-                <div class="stat-icon">📝</div>
+                <div class="stat-icon"><i class="fas fa-pen-to-square"></i></div>
             </div>
             <div class="stat-value">{{ $revisionCount }}</div>
             <div class="stat-description">Pengajuan dikembalikan untuk revisi</div>
@@ -154,7 +154,7 @@
         <div class="stat-card">
             <div class="stat-header">
                 <div class="stat-title">Pengajuan Ditolak</div>
-                <div class="stat-icon">❌</div>
+                <div class="stat-icon"><i class="fas fa-circle-xmark"></i></div>
             </div>
             <div class="stat-value">{{ $rejectedCount }}</div>
             <div class="stat-description">Total pengajuan ditolak</div>
@@ -169,7 +169,7 @@
             <div class="k-card-header">
                 <div class="k-card-title">Pengajuan Dana Menunggu Persetujuan</div>
                 <a href="{{ route('ketua.approvals.index') }}" class="k-card-link">
-                    Lihat Semua →
+                    Lihat Semua <i class="fas fa-arrow-right"></i>
                 </a>
             </div>
 
@@ -209,17 +209,17 @@
 
                             <a href="{{ route('ketua.approvals.show', $budgetRequest) }}"
                                class="k-btn k-btn-approve">
-                                ✓ Setujui
+                                <i class="fas fa-check"></i> Setujui
                             </a>
 
                             <a href="{{ route('ketua.approvals.show', $budgetRequest) }}"
                                class="k-btn k-btn-revise">
-                                ↻ Minta Revisi
+                                <i class="fas fa-rotate"></i> Minta Revisi
                             </a>
 
                             <a href="{{ route('ketua.approvals.show', $budgetRequest) }}"
                                class="k-btn k-btn-reject">
-                                ✕ Tolak
+                                <i class="fas fa-xmark"></i> Tolak
                             </a>
 
                         </div>
@@ -229,7 +229,7 @@
                 @empty
 
                     <div class="empty-state">
-                        <div>📋</div>
+                        <div><i class="fas fa-clipboard-list"></i></div>
                         <strong>Belum Ada Pengajuan Dana</strong>
                         <p>
                             Pengajuan dana yang dikirim Bendahara akan muncul
@@ -247,14 +247,14 @@
             <div class="k-card-header">
                 <div class="k-card-title">Ringkasan Persetujuan</div>
                 <a href="{{ route('ketua.approvals.index') }}" class="k-card-link">
-                    Buka Daftar →
+                    Buka Daftar <i class="fas fa-arrow-right"></i>
                 </a>
             </div>
 
             <div class="k-card-body">
 
                 <div class="activity-item">
-                    <div class="activity-icon">⏳</div>
+                    <div class="activity-icon"><i class="fas fa-hourglass-half"></i></div>
                     <div>
                         <div class="activity-description">
                             {{ $pendingCount }} pengajuan sedang menunggu keputusan.
@@ -263,7 +263,7 @@
                 </div>
 
                 <div class="activity-item">
-                    <div class="activity-icon">✅</div>
+                    <div class="activity-icon"><i class="fas fa-circle-check"></i></div>
                     <div>
                         <div class="activity-description">
                             {{ $approvedCount }} pengajuan telah disetujui.
@@ -272,7 +272,7 @@
                 </div>
 
                 <div class="activity-item">
-                    <div class="activity-icon">📝</div>
+                    <div class="activity-icon"><i class="fas fa-pen-to-square"></i></div>
                     <div>
                         <div class="activity-description">
                             {{ $revisionCount }} pengajuan memerlukan revisi.
@@ -281,7 +281,7 @@
                 </div>
 
                 <div class="activity-item">
-                    <div class="activity-icon">❌</div>
+                    <div class="activity-icon"><i class="fas fa-circle-xmark"></i></div>
                     <div>
                         <div class="activity-description">
                             {{ $rejectedCount }} pengajuan telah ditolak.
@@ -305,7 +305,7 @@
             <div class="quick-grid">
 
                 <a href="{{ route('ketua.approvals.index') }}" class="quick-action">
-                    <div class="quick-icon">📋</div>
+                    <div class="quick-icon"><i class="fas fa-clipboard-list"></i></div>
                     <div class="quick-title">Persetujuan Dana</div>
                     <div class="quick-description">
                         Tinjau dan proses pengajuan dana organisasi.
@@ -313,7 +313,7 @@
                 </a>
 
                 <div class="quick-action quick-disabled">
-                    <div class="quick-icon">📊</div>
+                    <div class="quick-icon"><i class="fas fa-chart-pie"></i></div>
                     <div class="quick-title">Laporan Keuangan</div>
                     <div class="quick-description">
                         Menu laporan akan dihubungkan setelah fiturnya dibuat.
@@ -321,7 +321,7 @@
                 </div>
 
                 <div class="quick-action quick-disabled">
-                    <div class="quick-icon">🧾</div>
+                    <div class="quick-icon"><i class="fas fa-receipt"></i></div>
                     <div class="quick-title">Realisasi Kegiatan</div>
                     <div class="quick-description">
                         Menu realisasi akan dihubungkan setelah fiturnya dibuat.

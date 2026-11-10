@@ -234,7 +234,7 @@
 </style>
 
 <section class="welcome">
-    <h2>Selamat Datang, {{ auth()->user()->name }}! 👋</h2>
+    <h2>Selamat Datang, {{ auth()->user()->name }}! <i class="fas fa-hand"></i></h2>
     <p>
         Kelola pengajuan dana, pantau status persetujuan,
         dan kirim laporan realisasi kegiatan organisasi.
@@ -338,19 +338,19 @@
         </div>
 
         <a href="#" class="action primary">
-            <span>＋</span> Ajukan Dana Baru
+            <span><i class="fas fa-plus"></i></span> Ajukan Dana Baru
         </a>
 
         <a href="#" class="action">
-            <span>📑</span> Lihat Semua Pengajuan
+            <span><i class="fas fa-file-lines"></i></span> Lihat Semua Pengajuan
         </a>
 
         <a href="#" class="action">
-            <span>🧾</span> Lihat Laporan Realisasi
+            <span><i class="fas fa-file-invoice"></i></span> Lihat Laporan Realisasi
         </a>
 
         <a href="#" class="action">
-            <span>🔔</span> Lihat Notifikasi
+            <span><i class="fas fa-bell"></i></span> Lihat Notifikasi
         </a>
 
         <div class="notice">

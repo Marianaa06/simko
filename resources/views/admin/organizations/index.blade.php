@@ -347,7 +347,7 @@ $inactiveOrganizations = $organizations->where('is_active', false)->count();
 </div>
 
 @if (session('success'))
-<div class="alert-success">✓ {{ session('success') }}</div>
+<div class="alert-success"><i class="fas fa-check"></i> {{ session('success') }}</div>
 @endif
 
 <div class="stats-grid">
@@ -360,7 +360,7 @@ $inactiveOrganizations = $organizations->where('is_active', false)->count();
     </div>
 
     <div class="stat-card">
-        <div class="stat-icon green">✓</div>
+        <div class="stat-icon green"><i class="fas fa-check"></i></div>
         <div>
             <div class="stat-label">Organisasi Aktif</div>
             <div class="stat-value">{{ $activeOrganizations }}</div>

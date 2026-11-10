@@ -477,7 +477,7 @@
     {{-- Notifikasi --}}
     @if(session('success'))
         <div class="kas-alert kas-alert-success">
-            ✓ {{ session('success') }}
+            <i class="fas fa-check"></i> {{ session('success') }}
         </div>
     @endif
 
@@ -491,28 +491,28 @@
     <section class="kas-stats">
 
         <div class="kas-stat">
-            <div class="kas-stat-icon kas-blue">💰</div>
+            <div class="kas-stat-icon kas-blue"><i class="fas fa-money-bill-wave"></i></div>
             <p class="kas-stat-label">Saldo Kas</p>
             <h3 class="kas-stat-value">{{ $formatRupiah($saldoKas) }}</h3>
             <p class="kas-stat-note">Pemasukan dikurangi pengeluaran</p>
         </div>
 
         <div class="kas-stat">
-            <div class="kas-stat-icon kas-green">↗</div>
+            <div class="kas-stat-icon kas-green"><i class="fas fa-arrow-trend-up"></i></div>
             <p class="kas-stat-label">Total Pemasukan</p>
             <h3 class="kas-stat-value">{{ $formatRupiah($totalPemasukan) }}</h3>
             <p class="kas-stat-note">Seluruh transaksi pemasukan</p>
         </div>
 
         <div class="kas-stat">
-            <div class="kas-stat-icon kas-red">↘</div>
+            <div class="kas-stat-icon kas-red"><i class="fas fa-arrow-trend-down"></i></div>
             <p class="kas-stat-label">Total Pengeluaran</p>
             <h3 class="kas-stat-value">{{ $formatRupiah($totalPengeluaran) }}</h3>
             <p class="kas-stat-note">Seluruh transaksi pengeluaran</p>
         </div>
 
         <div class="kas-stat">
-            <div class="kas-stat-icon kas-orange">📋</div>
+            <div class="kas-stat-icon kas-orange"><i class="fas fa-clipboard-list"></i></div>
             <p class="kas-stat-label">Jumlah Transaksi</p>
             <h3 class="kas-stat-value">{{ $totalTransaksi }}</h3>
             <p class="kas-stat-note">Seluruh transaksi tercatat</p>
@@ -548,7 +548,7 @@
                                 {{ old('type', 'income') === 'income' ? 'checked' : '' }}
                             >
                             <label for="income" class="income-label">
-                                ↗ Pemasukan
+                                <i class="fas fa-arrow-trend-up"></i> Pemasukan
                             </label>
                         </div>
 
@@ -561,7 +561,7 @@
                                 {{ old('type') === 'expense' ? 'checked' : '' }}
                             >
                             <label for="expense" class="expense-label">
-                                ↘ Pengeluaran
+                                <i class="fas fa-arrow-trend-down"></i> Pengeluaran
                             </label>
                         </div>
                     </div>

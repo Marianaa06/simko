@@ -614,7 +614,7 @@
 
         <div class="bd-stat-card">
             <div class="bd-stat-top">
-                <div class="bd-stat-icon bd-icon-blue">💰</div>
+                <div class="bd-stat-icon bd-icon-blue"><i class="fas fa-money-bill-wave"></i></div>
             </div>
             <p class="bd-stat-caption">Total Saldo Kas</p>
             <h3 class="bd-stat-value">{{ $formatRupiah($saldoKas) }}</h3>
@@ -623,7 +623,7 @@
 
         <div class="bd-stat-card">
             <div class="bd-stat-top">
-                <div class="bd-stat-icon bd-icon-green">↗</div>
+                <div class="bd-stat-icon bd-icon-green"><i class="fas fa-arrow-trend-up"></i></div>
             </div>
             <p class="bd-stat-caption">Total Pemasukan</p>
             <h3 class="bd-stat-value">{{ $formatRupiah($totalPemasukan) }}</h3>
@@ -632,7 +632,7 @@
 
         <div class="bd-stat-card">
             <div class="bd-stat-top">
-                <div class="bd-stat-icon bd-icon-red">↘</div>
+                <div class="bd-stat-icon bd-icon-red"><i class="fas fa-arrow-trend-down"></i></div>
             </div>
             <p class="bd-stat-caption">Total Pengeluaran</p>
             <h3 class="bd-stat-value">{{ $formatRupiah($totalPengeluaran) }}</h3>
@@ -641,7 +641,7 @@
 
         <div class="bd-stat-card">
             <div class="bd-stat-top">
-                <div class="bd-stat-icon bd-icon-orange">⏳</div>
+                <div class="bd-stat-icon bd-icon-orange"><i class="fas fa-hourglass-half"></i></div>
             </div>
             <p class="bd-stat-caption">Menunggu Persetujuan</p>
             <h3 class="bd-stat-value">{{ $pengajuanPending }} Pengajuan</h3>
@@ -669,7 +669,7 @@
                     <div class="bd-transaction">
                         <div class="bd-transaction-left">
                             <div class="bd-transaction-icon {{ $transaksi->type === 'income' ? 'bd-icon-green' : 'bd-icon-red' }}">
-                                {{ $transaksi->type === 'income' ? '↗' : '↘' }}
+                                <i class="fas {{ $transaksi->type === 'income' ? 'fa-arrow-trend-up' : 'fa-arrow-trend-down' }}"></i>
                             </div>
 
                             <div class="bd-transaction-info">
@@ -701,8 +701,8 @@
                         <p>Pantau status pengajuan dana organisasi</p>
                     </div>
 
-                    <a href="{{ route('budget-requests.index') }}" class="bd-link">
-                        Lihat Semua →
+                    <a href="{{ route('bendahara.budget-requests.index') }}" class="bd-link">
+                        Lihat Semua <i class="fas fa-arrow-right"></i>
                     </a>
                 </div>
 
@@ -750,7 +750,7 @@
 
                 <div class="bd-summary-item">
                     <div class="bd-summary-left">
-                        <div class="bd-summary-icon">💳</div>
+                        <div class="bd-summary-icon"><i class="fas fa-credit-card"></i></div>
                         <div>
                             <strong>Total Pencairan Dana</strong>
                             <small>{{ $jumlahPencairan }} kali pencairan</small>
@@ -763,7 +763,7 @@
 
                 <div class="bd-summary-item">
                     <div class="bd-summary-left">
-                        <div class="bd-summary-icon">🧾</div>
+                        <div class="bd-summary-icon"><i class="fas fa-receipt"></i></div>
                         <div>
                             <strong>Realisasi Terverifikasi</strong>
                             <small>{{ $realisasiPending }} menunggu verifikasi</small>
@@ -776,7 +776,7 @@
 
                 <div class="bd-summary-item">
                     <div class="bd-summary-left">
-                        <div class="bd-summary-icon">↩️</div>
+                        <div class="bd-summary-icon"><i class="fas fa-rotate-left"></i></div>
                         <div>
                             <strong>Pengembalian Dana</strong>
                             <small>{{ $pengembalianPending }} menunggu verifikasi</small>
@@ -799,7 +799,7 @@
 
                 <div class="bd-summary-item">
                     <div class="bd-summary-left">
-                        <div class="bd-summary-icon">📋</div>
+                        <div class="bd-summary-icon"><i class="fas fa-clipboard-list"></i></div>
                         <div>
                             <strong>Total Pengajuan</strong>
                             <small>Seluruh pengajuan dana</small>
@@ -810,7 +810,7 @@
 
                 <div class="bd-summary-item">
                     <div class="bd-summary-left">
-                        <div class="bd-summary-icon">⏳</div>
+                        <div class="bd-summary-icon"><i class="fas fa-hourglass-half"></i></div>
                         <div>
                             <strong>Menunggu Persetujuan</strong>
                             <small>Status pending</small>
@@ -821,7 +821,7 @@
 
                 <div class="bd-summary-item">
                     <div class="bd-summary-left">
-                        <div class="bd-summary-icon">✓</div>
+                        <div class="bd-summary-icon"><i class="fas fa-check"></i></div>
                         <div>
                             <strong>Disetujui</strong>
                             <small>Status approved</small>
@@ -832,7 +832,7 @@
 
                 <div class="bd-summary-item">
                     <div class="bd-summary-left">
-                        <div class="bd-summary-icon">↻</div>
+                        <div class="bd-summary-icon"><i class="fas fa-rotate"></i></div>
                         <div>
                             <strong>Perlu Revisi</strong>
                             <small>Status revision</small>
@@ -843,7 +843,7 @@
 
                 <div class="bd-summary-item">
                     <div class="bd-summary-left">
-                        <div class="bd-summary-icon">✕</div>
+                        <div class="bd-summary-icon"><i class="fas fa-xmark"></i></div>
                         <div>
                             <strong>Ditolak</strong>
                             <small>Status rejected</small>
@@ -863,23 +863,23 @@
                 </div>
 
                 <div class="bd-quick-grid">
-                    <a href="{{ route('budget-requests.index') }}" class="bd-action">
-                        <span class="bd-action-icon">📋</span>
+                    <a href="{{ route('bendahara.budget-requests.index') }}" class="bd-action">
+                        <span class="bd-action-icon"><i class="fas fa-clipboard-list"></i></span>
                         <span>Pengajuan Dana</span>
                     </a>
 
                     <div class="bd-action">
-                        <span class="bd-action-icon">💰</span>
+                        <span class="bd-action-icon"><i class="fas fa-money-bill-wave"></i></span>
                         <span>Kas Organisasi</span>
                     </div>
 
                     <div class="bd-action">
-                        <span class="bd-action-icon">💳</span>
+                        <span class="bd-action-icon"><i class="fas fa-credit-card"></i></span>
                         <span>Pencairan Dana</span>
                     </div>
 
                     <div class="bd-action">
-                        <span class="bd-action-icon">📊</span>
+                        <span class="bd-action-icon"><i class="fas fa-chart-pie"></i></span>
                         <span>Laporan Keuangan</span>
                     </div>
                 </div>

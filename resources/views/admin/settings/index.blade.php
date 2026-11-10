@@ -35,7 +35,7 @@
                 <h2>Pengaturan Organisasi</h2>
                 <p>{{ $organization->name }}</p>
             </div>
-            <div class="card-icon">⚙️</div>
+            <div class="card-icon"><i class="fas fa-gear"></i></div>
         </div>
 
         <form method="POST" action="{{ route('admin.settings.update') }}">
@@ -82,7 +82,7 @@
 
             <div class="form-actions">
                 <button type="submit" class="btn-primary">
-                    💾 Simpan Pengaturan
+                    <i class="fas fa-floppy-disk"></i> Simpan Pengaturan
                 </button>
             </div>
         </form>
@@ -94,7 +94,7 @@
                 <h2>Informasi Organisasi</h2>
                 <p>Informasi organisasi yang sedang aktif.</p>
             </div>
-            <div class="card-icon">🏢</div>
+            <div class="card-icon"><i class="fas fa-building"></i></div>
         </div>
 
         <div class="info-list">

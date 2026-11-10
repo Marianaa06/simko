@@ -34,7 +34,7 @@
     {{-- Notifikasi --}}
     @if (session('success'))
         <div class="alert-success">
-            <span>✓</span>
+            <span><i class="fas fa-check"></i></span>
             {{ session('success') }}
         </div>
     @endif
@@ -61,7 +61,7 @@
         </div>
 
         <div class="stat-card">
-            <div class="stat-icon icon-green">✓</div>
+            <div class="stat-icon icon-green"><i class="fas fa-check"></i></div>
             <div>
                 <span>Disetujui</span>
                 <h3>{{ $disetujui }}</h3>
@@ -111,7 +111,7 @@
         <div class="filter-area">
 
             <div class="search-box">
-                <span>⌕</span>
+                <span><i class="fas fa-magnifying-glass"></i></span>
                 <input
                     type="text"
                     id="searchRequest"

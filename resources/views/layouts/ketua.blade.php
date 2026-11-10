@@ -9,6 +9,8 @@
         @yield('title', 'Dashboard Ketua') - SIMKO
     </title>
 
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css">
+
     <style>
         * {
             margin: 0;
@@ -534,7 +536,7 @@
                 <a href="{{ route('ketua.dashboard') }}"
                     class="{{ request()->routeIs('ketua.dashboard') ? 'active' : '' }}">
 
-                    <span class="menu-icon">📊</span>
+                    <span class="menu-icon"><i class="fas fa-chart-pie"></i></span>
 
                     <span class="menu-label">
                         Dashboard
@@ -546,7 +548,7 @@
                 <a href="{{ route('ketua.approvals.index') }}"
                     class="{{ request()->routeIs('ketua.approvals.*') ? 'active' : '' }}">
 
-                    <span class="menu-icon">📋</span>
+                    <span class="menu-icon"><i class="fas fa-clipboard-list"></i></span>
 
                     <span class="menu-label">
                         Persetujuan Dana
@@ -557,14 +559,14 @@
                 <!-- Anggaran Organisasi -->
                 <a href="{{ route('ketua.organization-budgets.index') }}"
                     class="{{ request()->routeIs('ketua.organization-budgets.*') ? 'active' : '' }}">
-                    <span>💰</span>
-                    <span>Anggaran Organisasi</span>
+                    <span class="menu-icon"><i class="fas fa-money-bill-wave"></i></span>
+                    <span class="menu-label">Anggaran Organisasi</span>
                 </a>
 
                 <!-- Anggaran Divisi -->
                 <a href="{{ route('ketua.division-budgets.index') }}"
                     class="{{ request()->routeIs('ketua.division-budgets.*') ? 'active' : '' }}">
-                    <span class="menu-icon">🏢</span>
+                    <span class="menu-icon"><i class="fas fa-building"></i></span>
                     <span class="menu-label">
                         Anggaran Divisi
                     </span>
@@ -574,7 +576,7 @@
                 <!-- Realisasi Kegiatan -->
                 <a href="{{ route('ketua.realizations.index') }}"
                     class="{{ request()->routeIs('ketua.realizations.*') ? 'active' : '' }}">
-                    <span class="menu-icon">🧾</span>
+                    <span class="menu-icon"><i class="fas fa-receipt"></i></span>
                     <span class="menu-label">
                         Realisasi Kegiatan
                     </span>
@@ -584,7 +586,7 @@
                 <!-- Laporan Keuangan -->
                 <a href="{{ route('ketua.reports.index') }}"
                     class="{{ request()->routeIs('ketua.reports.*') ? 'active' : '' }}">
-                    <span class="menu-icon">📈</span>
+                    <span class="menu-icon"><i class="fas fa-chart-line"></i></span>
                     <span class="menu-label">
                         Laporan Keuangan
                     </span>
@@ -594,7 +596,7 @@
                 <!-- Log Aktivitas -->
                 <a href="{{ route('ketua.activity-logs.index') }}"
                     class="{{ request()->routeIs('ketua.activity-logs.*') ? 'active' : '' }}">
-                    <span class="menu-icon">📜</span>
+                    <span class="menu-icon"><i class="fas fa-scroll"></i></span>
                     <span class="menu-label">
                         Log Aktivitas
                     </span>
@@ -609,7 +611,7 @@
                 <a href="{{ route('ketua.pengaturan-organisasi') }}"
                     class="{{ request()->routeIs('ketua.settings.*') ? 'active' : '' }}">
 
-                    <span class="menu-icon">⚙️</span>
+                    <span class="menu-icon"><i class="fas fa-gear"></i></span>
 
                     <span class="menu-label">
                         Pengaturan Organisasi
@@ -649,7 +651,7 @@
                 @csrf
 
                 <button type="submit" class="logout-button">
-                    🚪 Keluar
+                    <i class="fas fa-right-from-bracket"></i> Keluar
                 </button>
             </form>
 
@@ -742,6 +744,8 @@
     </main>
 
     @stack('scripts')
+
+    @include('partials.idle-timeout')
 
 </body>
 

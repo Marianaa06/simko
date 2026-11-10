@@ -25,12 +25,13 @@
     }
 
     .approval-hero::after {
-        content: "✓";
+        content: "\f00c";
+        font-family: "Font Awesome 6 Free";
+        font-weight: 900;
         position: absolute;
         right: 35px;
         top: -30px;
         font-size: 150px;
-        font-weight: bold;
         color: rgba(255,255,255,.08);
     }
 
@@ -462,7 +463,7 @@
     {{-- NOTIFIKASI --}}
     @if (session('success'))
         <div class="approval-alert approval-alert-success">
-            ✓ {{ session('success') }}
+            <i class="fas fa-check"></i> {{ session('success') }}
         </div>
     @endif
 
@@ -489,7 +490,7 @@
         <div class="approval-stat">
             <div class="approval-stat-top">
                 <span class="approval-stat-label">Total Pengajuan</span>
-                <span class="approval-stat-icon stat-blue">📑</span>
+                <span class="approval-stat-icon stat-blue"><i class="fas fa-file-lines"></i></span>
             </div>
             <div class="approval-stat-number">{{ $requests->total() }}</div>
             <div class="approval-stat-note">Hasil pencarian saat ini</div>
@@ -498,7 +499,7 @@
         <div class="approval-stat">
             <div class="approval-stat-top">
                 <span class="approval-stat-label">Menunggu</span>
-                <span class="approval-stat-icon stat-yellow">⏳</span>
+                <span class="approval-stat-icon stat-yellow"><i class="fas fa-hourglass-half"></i></span>
             </div>
             <div class="approval-stat-number">
                 {{ $requests->getCollection()->where('status', 'pending')->count() }}
@@ -509,7 +510,7 @@
         <div class="approval-stat">
             <div class="approval-stat-top">
                 <span class="approval-stat-label">Disetujui</span>
-                <span class="approval-stat-icon stat-green">✓</span>
+                <span class="approval-stat-icon stat-green"><i class="fas fa-check"></i></span>
             </div>
             <div class="approval-stat-number">
                 {{ $requests->getCollection()->where('status', 'approved')->count() }}
@@ -562,7 +563,7 @@
 
             <div class="approval-filter-actions">
                 <button type="submit" class="approval-btn approval-btn-primary">
-                    🔍 Cari
+                    <i class="fas fa-magnifying-glass"></i> Cari
                 </button>
 
                 <a href="{{ route('ketua.approvals.index') }}" class="approval-btn approval-btn-light">
@@ -650,7 +651,7 @@
                                 <td style="text-align:center;">
                                     <a href="{{ route('ketua.approvals.show', $item) }}"
                                        class="approval-detail-btn">
-                                        Lihat Detail →
+                                        Lihat Detail <i class="fas fa-arrow-right"></i>
                                     </a>
                                 </td>
                             </tr>
@@ -666,7 +667,7 @@
         @else
 
             <div class="approval-empty">
-                <div class="approval-empty-icon">📂</div>
+                <div class="approval-empty-icon"><i class="fas fa-folder-open"></i></div>
                 <h3>Belum Ada Pengajuan Dana</h3>
                 <p>
                     Belum ada pengajuan yang sesuai dengan pencarian atau filter.
