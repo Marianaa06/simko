@@ -12,11 +12,12 @@ class AuditLogService
         string $module,
         ?string $description = null,
         ?array $oldValues = null,
-        ?array $newValues = null
+        ?array $newValues = null,
+        ?int $userId = null
     ): void {
         AuditLog::create([
             'organization_id' => session('active_organization_id'),
-            'user_id' => Auth::id(),
+            'user_id' => $userId ?? Auth::id(),
             'action' => $action,
             'module' => $module,
             'description' => $description,

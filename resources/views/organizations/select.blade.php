@@ -154,5 +154,7 @@
             @endforelse
         </section>
     </main>
+
+    @include('partials.idle-timeout')
 </body>
 </html>

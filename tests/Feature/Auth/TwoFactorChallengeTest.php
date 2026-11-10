@@ -18,25 +18,37 @@ class TwoFactorChallengeTest extends TestCase
         $this->skipUnlessFortifyHas(Features::twoFactorAuthentication());
     }
 
-    public function test_two_factor_challenge_redirects_to_login_when_not_authenticated(): void
+    public function test_totp_challenge_redirects_to_login_when_no_challenge_exists(): void
     {
-        $response = $this->get(route('two-factor.login'));
-
-        $response->assertRedirect(route('login'));
+        $this->get(route('login.totp.challenge'))
+            ->assertRedirect(route('login'));
     }
 
-    public function test_two_factor_challenge_can_be_rendered(): void
+    public function test_totp_challenge_can_be_rendered(): void
     {
-        Features::twoFactorAuthentication([
-            'confirm' => true,
-            'confirmPassword' => true,
-        ]);
-
         $user = User::factory()->withTwoFactor()->create();
 
         $this->post(route('login.store'), [
             'email' => $user->email,
             'password' => 'password',
-        ])->assertRedirect(route('two-factor.login'));
+        ])->assertRedirect(route('login.totp.challenge'));
+
+        $this->get(route('login.totp.challenge'))
+            ->assertOk()
+            ->assertSee('Masukkan Kode Authenticator');
+    }
+
+    public function test_totp_setup_page_can_be_rendered(): void
+    {
+        $user = User::factory()->create();
+
+        $this->post(route('login.store'), [
+            'email' => $user->email,
+            'password' => 'password',
+        ])->assertRedirect(route('login.totp.setup'));
+
+        $this->get(route('login.totp.setup'))
+            ->assertOk()
+            ->assertSee('Aktifkan Authenticator');
     }
 }

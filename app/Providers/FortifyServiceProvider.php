@@ -3,6 +3,7 @@
 namespace App\Providers;
 
 /* @chisel-registration */
+use App\Actions\Fortify\AttemptPasswordAuthentication;
 use App\Actions\Fortify\CreateNewUser;
 /* @end-chisel-registration */
 use App\Actions\Fortify\ResetUserPassword;
@@ -11,6 +12,7 @@ use Illuminate\Http\Request;
 use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Support\ServiceProvider;
 use Illuminate\Support\Str;
+use Laravel\Fortify\Actions\PrepareAuthenticatedSession;
 use Laravel\Fortify\Fortify;
 
 class FortifyServiceProvider extends ServiceProvider
@@ -49,6 +51,11 @@ public function register(): void
         /* @chisel-registration */
         Fortify::createUsersUsing(CreateNewUser::class);
         /* @end-chisel-registration */
+
+        Fortify::authenticateThrough(fn () => [
+            AttemptPasswordAuthentication::class,
+            PrepareAuthenticatedSession::class,
+        ]);
     }
 
     /**
@@ -86,6 +93,14 @@ public function register(): void
             $throttleKey = Str::transliterate(Str::lower($request->input(Fortify::username())).'|'.$request->ip());
 
             return Limit::perMinute(5)->by($throttleKey);
+        });
+
+        RateLimiter::for('totp', function (Request $request) {
+            $token = (string) $request->session()->get('login.totp_token', '');
+
+            return Limit::perMinute(10)->by(
+                ($token !== '' ? $token : $request->ip()).'|'.$request->ip(),
+            );
         });
 
         /* @chisel-passkeys */

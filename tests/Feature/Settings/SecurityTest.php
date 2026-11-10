@@ -85,7 +85,7 @@ class SecurityTest extends TestCase
     }
 
     /* @chisel-2fa */
-    public function test_two_factor_authentication_disabled_when_confirmation_abandoned_between_requests(): void
+    public function test_two_factor_authentication_is_not_disabled_when_confirmation_abandoned_between_requests(): void
     {
         $user = User::factory()->create();
 
@@ -101,11 +101,8 @@ class SecurityTest extends TestCase
 
         $component->assertSet('twoFactorEnabled', false);
 
-        $this->assertDatabaseHas('users', [
-            'id' => $user->id,
-            'two_factor_secret' => null,
-            'two_factor_recovery_codes' => null,
-        ]);
+        $this->assertNotNull($user->fresh()->two_factor_secret);
+        $this->assertNotNull($user->fresh()->two_factor_recovery_codes);
     }
     /* @end-chisel-2fa */
 

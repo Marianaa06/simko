@@ -231,6 +231,17 @@
             margin-top: 6px;
         }
 
+        .info {
+            background: #eef4ff;
+            border: 1px solid #d4e2fb;
+            color: #2455a6;
+            border-radius: 10px;
+            padding: 12px 14px;
+            font-size: 12px;
+            line-height: 1.6;
+            margin-bottom: 18px;
+        }
+
         .options {
             display: flex;
             justify-content: space-between;
@@ -433,11 +444,12 @@
                     @enderror
                 </div>
 
+                <div class="info">
+                    Semua akun wajib menggunakan autentikasi dua faktor (authenticator).
+                </div>
+
                 <div class="options">
-                    <label class="remember">
-                        <input type="checkbox" name="remember" value="1">
-                        Ingat saya
-                    </label>
+                    <span class="remember">Sesi berakhir otomatis setelah tidak aktif</span>
 
                     @if (Route::has('password.request'))
                         <a href="{{ route('password.request') }}">Lupa password?</a>

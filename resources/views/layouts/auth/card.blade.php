@@ -29,5 +29,7 @@
         @endpersist
 
         @fluxScripts
+
+        @include('partials.idle-timeout')
     </body>
 </html>
