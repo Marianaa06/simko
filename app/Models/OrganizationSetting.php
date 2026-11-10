@@ -14,8 +14,19 @@ class OrganizationSetting extends Model
         'address',
         'logo_path',
         'currency',
+        'budget_approval_required',
     ];
 
+    protected function casts(): array
+    {
+        return [
+            'budget_approval_required' => 'boolean',
+        ];
+    }
+
+    /**
+     * @return BelongsTo<Organization, $this>
+     */
     public function organization(): BelongsTo
     {
         return $this->belongsTo(Organization::class);

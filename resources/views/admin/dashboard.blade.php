@@ -208,7 +208,7 @@
 <div class="dashboard-page">
 
     <section class="welcome">
-        <h2>Selamat Datang di SIMKO! 👋</h2>
+        <h2>Selamat Datang di SIMKO! <i class="fas fa-hand"></i></h2>
         <p>
             Kelola data organisasi, anggota, divisi, dan konfigurasi
             anggaran secara tertib dan aman.
@@ -219,25 +219,25 @@
 
     <section class="stats">
         <div class="stat-card">
-            <div class="stat-icon">🏢</div>
+            <div class="stat-icon"><i class="fas fa-building"></i></div>
             <p>Total Organisasi</p>
             <h3>{{ $totalOrganizations }}</h3>
         </div>
 
         <div class="stat-card">
-            <div class="stat-icon">👥</div>
+            <div class="stat-icon"><i class="fas fa-users"></i></div>
             <p>Total Anggota</p>
             <h3>{{ $totalMembers }}</h3>
         </div>
 
         <div class="stat-card">
-            <div class="stat-icon">🏛️</div>
+            <div class="stat-icon"><i class="fas fa-landmark"></i></div>
             <p>Total Divisi</p>
             <h3>{{ $totalDivisions }}</h3>
         </div>
 
         <div class="stat-card">
-            <div class="stat-icon">📅</div>
+            <div class="stat-icon"><i class="fas fa-calendar-days"></i></div>
             <p>Tahun Berjalan</p>
             <h3>{{ now()->year }}</h3>
         </div>
@@ -291,24 +291,32 @@
             </div>
 
             <a href="{{ route('admin.members.create') }}" class="action primary">
-                ＋ Tambah Anggota
+                <i class="fas fa-plus"></i> Tambah Anggota
             </a>
 
+            @if(auth()->user()->isSystemAdmin())
             <a href="{{ route('admin.organizations.index') }}" class="action">
-                <span>🏢</span> Kelola Organisasi
+                <span><i class="fas fa-building"></i></span> Kelola Organisasi
             </a>
+            @endif
 
             <a href="{{ route('admin.divisions.index') }}" class="action">
-                <span>🏛️</span> Kelola Divisi
+                <span><i class="fas fa-landmark"></i></span> Kelola Divisi
             </a>
 
             <a href="{{ route('admin.budget-periods.index') }}" class="action">
-                <span>📅</span> Atur Periode Anggaran
+                <span><i class="fas fa-calendar-days"></i></span> Atur Periode Anggaran
             </a>
 
             <a href="{{ route('admin.activity-logs.index') }}" class="action">
-                <span>📜</span> Lihat Audit Log
+                <span><i class="fas fa-scroll"></i></span> Lihat Audit Log
             </a>
+
+            @if(auth()->user()->isSuperAdmin())
+            <a href="{{ route('admin.accounts.index') }}" class="action">
+                <span><i class="fas fa-user-shield"></i></span> Kelola Semua Akun
+            </a>
+            @endif
 
             <div class="notice">
                 <strong>Keamanan:</strong>

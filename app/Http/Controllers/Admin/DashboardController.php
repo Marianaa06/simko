@@ -2,23 +2,27 @@
 
 namespace App\Http\Controllers\Admin;
 
+use App\Http\Controllers\Admin\Concerns\InteractsWithActiveOrganization;
 use App\Http\Controllers\Controller;
 use App\Models\Organization;
-use App\Models\User;
-use App\Models\Division;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\View\View;
 
 class DashboardController extends Controller
 {
-    public function index()
+    use InteractsWithActiveOrganization;
+
+    public function index(): View
     {
         $user = Auth::user();
 
-        $activeOrganizationId = session('active_organization_id');
+        $organization = $this->isSystemAdmin()
+            ? $this->activeOrganization()
+            : $this->requireActiveOrganization();
 
-        $organization = Organization::find($activeOrganizationId);
-
-        $totalOrganizations = Organization::count();
+        $totalOrganizations = $this->isSystemAdmin()
+            ? Organization::where('is_active', true)->count()
+            : 1;
 
         $totalMembers = $organization
             ? $organization->users()->wherePivot('is_active', true)->count()

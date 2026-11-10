@@ -2,33 +2,20 @@
 
 namespace App\Http\Controllers\Admin;
 
+use App\Http\Controllers\Admin\Concerns\InteractsWithActiveOrganization;
 use App\Http\Controllers\Controller;
-use App\Models\Organization;
 use App\Models\OrganizationSetting;
+use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\View\View;
 
 class SettingController extends Controller
 {
-    private function getOrganization()
+    use InteractsWithActiveOrganization;
+
+    public function index(): View
     {
-        $organization = Organization::where('is_active', true)
-            ->find(session('active_organization_id'));
-
-        if (!$organization) {
-            $organization = Organization::where('is_active', true)
-                ->firstOrFail();
-
-            session([
-                'active_organization_id' => $organization->id,
-            ]);
-        }
-
-        return $organization;
-    }
-
-    public function index()
-    {
-        $organization = $this->getOrganization();
+        $organization = $this->requireActiveOrganization();
 
         $setting = OrganizationSetting::firstOrCreate(
             ['organization_id' => $organization->id],
@@ -44,9 +31,9 @@ class SettingController extends Controller
         ));
     }
 
-    public function update(Request $request)
+    public function update(Request $request): RedirectResponse
     {
-        $organization = $this->getOrganization();
+        $organization = $this->requireActiveOrganization();
 
         $validated = $request->validate([
             'currency' => ['required', 'string', 'max:10'],
@@ -59,8 +46,7 @@ class SettingController extends Controller
 
         $setting->update([
             'currency' => $validated['currency'],
-            'budget_approval_required' =>
-                $request->boolean('budget_approval_required'),
+            'budget_approval_required' => $request->boolean('budget_approval_required'),
         ]);
 
         return redirect()

@@ -2,27 +2,36 @@
 
 namespace App\Http\Controllers\Admin;
 
+use App\Http\Controllers\Admin\Concerns\InteractsWithActiveOrganization;
 use App\Http\Controllers\Controller;
 use App\Models\Division;
-use App\Models\Organization;
+use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Str;
+use Illuminate\View\View;
 
 class DivisionController extends Controller
 {
-    public function index(Request $request)
+    use InteractsWithActiveOrganization;
+
+    public function index(Request $request): View
     {
-        $organizations = Organization::orderBy('name')->get();
+        $organizations = $this->accessibleOrganizations();
 
         $query = Division::with('organization');
 
-        if ($request->filled('organization_id')) {
+        if (! $this->isSystemAdmin()) {
+            $query->where(
+                'organization_id',
+                $this->requireActiveOrganization()->id
+            );
+        } elseif ($request->filled('organization_id')) {
             $query->where('organization_id', $request->integer('organization_id'));
         }
 
         $divisions = $query->orderBy('name')->get();
 
-        $organization = Organization::find(session('active_organization_id'));
+        $organization = $this->activeOrganization();
 
         return view('admin.divisions.index', compact(
             'divisions',
@@ -31,13 +40,11 @@ class DivisionController extends Controller
         ));
     }
 
-    public function create()
+    public function create(): View
     {
-        $organizations = Organization::where('is_active', true)
-            ->orderBy('name')
-            ->get();
+        $organizations = $this->accessibleOrganizations();
 
-        $organization = Organization::find(session('active_organization_id'));
+        $organization = $this->activeOrganization();
 
         return view('admin.divisions.create', compact(
             'organizations',
@@ -45,7 +52,7 @@ class DivisionController extends Controller
         ));
     }
 
-    public function store(Request $request)
+    public function store(Request $request): RedirectResponse
     {
         $validated = $request->validate([
             'organization_id' => [
@@ -57,8 +64,7 @@ class DivisionController extends Controller
             'description' => ['nullable', 'string'],
         ]);
 
-        Organization::where('is_active', true)
-            ->findOrFail($validated['organization_id']);
+        $this->ensureOrganizationAccess((int) $validated['organization_id']);
 
         $validated['slug'] = Str::slug($validated['name']);
         $validated['is_active'] = true;
@@ -70,13 +76,13 @@ class DivisionController extends Controller
             ->with('success', 'Divisi berhasil ditambahkan.');
     }
 
-    public function edit(Division $division)
+    public function edit(Division $division): View
     {
-        $organizations = Organization::where('is_active', true)
-            ->orderBy('name')
-            ->get();
+        $this->ensureRecordAccess($division);
 
-        $organization = Organization::find(session('active_organization_id'));
+        $organizations = $this->accessibleOrganizations();
+
+        $organization = $this->activeOrganization();
 
         return view('admin.divisions.edit', compact(
             'division',
@@ -85,8 +91,10 @@ class DivisionController extends Controller
         ));
     }
 
-    public function update(Request $request, Division $division)
+    public function update(Request $request, Division $division): RedirectResponse
     {
+        $this->ensureRecordAccess($division);
+
         $validated = $request->validate([
             'organization_id' => [
                 'required',
@@ -97,8 +105,7 @@ class DivisionController extends Controller
             'description' => ['nullable', 'string'],
         ]);
 
-        Organization::where('is_active', true)
-            ->findOrFail($validated['organization_id']);
+        $this->ensureOrganizationAccess((int) $validated['organization_id']);
 
         $validated['slug'] = Str::slug($validated['name']);
 
@@ -109,8 +116,10 @@ class DivisionController extends Controller
             ->with('success', 'Divisi berhasil diperbarui.');
     }
 
-    public function destroy(Division $division)
+    public function destroy(Division $division): RedirectResponse
     {
+        $this->ensureRecordAccess($division);
+
         $division->update(['is_active' => false]);
 
         return redirect()

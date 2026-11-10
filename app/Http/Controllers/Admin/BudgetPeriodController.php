@@ -2,26 +2,35 @@
 
 namespace App\Http\Controllers\Admin;
 
+use App\Http\Controllers\Admin\Concerns\InteractsWithActiveOrganization;
 use App\Http\Controllers\Controller;
 use App\Models\BudgetPeriod;
-use App\Models\Organization;
+use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\View\View;
 
 class BudgetPeriodController extends Controller
 {
-    public function index(Request $request)
+    use InteractsWithActiveOrganization;
+
+    public function index(Request $request): View
     {
-        $organizations = Organization::orderBy('name')->get();
+        $organizations = $this->accessibleOrganizations();
 
         $query = BudgetPeriod::with('organization');
 
-        if ($request->filled('organization_id')) {
+        if (! $this->isSystemAdmin()) {
+            $query->where(
+                'organization_id',
+                $this->requireActiveOrganization()->id
+            );
+        } elseif ($request->filled('organization_id')) {
             $query->where('organization_id', $request->integer('organization_id'));
         }
 
         $budgetPeriods = $query->orderByDesc('start_date')->get();
 
-        $organization = Organization::find(session('active_organization_id'));
+        $organization = $this->activeOrganization();
 
         return view('admin.budget-periods.index', compact(
             'budgetPeriods',
@@ -30,13 +39,11 @@ class BudgetPeriodController extends Controller
         ));
     }
 
-    public function create()
+    public function create(): View
     {
-        $organizations = Organization::where('is_active', true)
-            ->orderBy('name')
-            ->get();
+        $organizations = $this->accessibleOrganizations();
 
-        $organization = Organization::find(session('active_organization_id'));
+        $organization = $this->activeOrganization();
 
         return view('admin.budget-periods.create', compact(
             'organizations',
@@ -44,7 +51,7 @@ class BudgetPeriodController extends Controller
         ));
     }
 
-    public function store(Request $request)
+    public function store(Request $request): RedirectResponse
     {
         $validated = $request->validate([
             'organization_id' => ['required', 'integer', 'exists:organizations,id'],
@@ -54,8 +61,7 @@ class BudgetPeriodController extends Controller
             'description' => ['nullable', 'string'],
         ]);
 
-        Organization::where('is_active', true)
-            ->findOrFail($validated['organization_id']);
+        $this->ensureOrganizationAccess((int) $validated['organization_id']);
 
         BudgetPeriod::create($validated + ['is_active' => true]);
 
@@ -63,13 +69,13 @@ class BudgetPeriodController extends Controller
             ->with('success', 'Periode anggaran berhasil ditambahkan.');
     }
 
-    public function edit(BudgetPeriod $budgetPeriod)
+    public function edit(BudgetPeriod $budgetPeriod): View
     {
-        $organizations = Organization::where('is_active', true)
-            ->orderBy('name')
-            ->get();
+        $this->ensureRecordAccess($budgetPeriod);
 
-        $organization = Organization::find(session('active_organization_id'));
+        $organizations = $this->accessibleOrganizations();
+
+        $organization = $this->activeOrganization();
 
         return view('admin.budget-periods.edit', compact(
             'budgetPeriod',
@@ -78,8 +84,10 @@ class BudgetPeriodController extends Controller
         ));
     }
 
-    public function update(Request $request, BudgetPeriod $budgetPeriod)
+    public function update(Request $request, BudgetPeriod $budgetPeriod): RedirectResponse
     {
+        $this->ensureRecordAccess($budgetPeriod);
+
         $validated = $request->validate([
             'organization_id' => ['required', 'integer', 'exists:organizations,id'],
             'name' => ['required', 'string', 'max:255'],
@@ -88,8 +96,7 @@ class BudgetPeriodController extends Controller
             'description' => ['nullable', 'string'],
         ]);
 
-        Organization::where('is_active', true)
-            ->findOrFail($validated['organization_id']);
+        $this->ensureOrganizationAccess((int) $validated['organization_id']);
 
         $budgetPeriod->update($validated);
 
@@ -97,8 +104,10 @@ class BudgetPeriodController extends Controller
             ->with('success', 'Periode anggaran berhasil diperbarui.');
     }
 
-    public function destroy(BudgetPeriod $budgetPeriod)
+    public function destroy(BudgetPeriod $budgetPeriod): RedirectResponse
     {
+        $this->ensureRecordAccess($budgetPeriod);
+
         $budgetPeriod->update(['is_active' => false]);
 
         return redirect()->route('admin.budget-periods.index')

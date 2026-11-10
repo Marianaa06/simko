@@ -6,6 +6,8 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>@yield('title', 'SIMKO')</title>
 
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css">
+
     <style>
         * {
             margin: 0;
@@ -203,37 +205,46 @@
         <nav class="menu">
             <a href="{{ route('admin.dashboard') }}"
                 class="{{ request()->routeIs('admin.dashboard') ? 'active' : '' }}">
-                📊 <span class="label">Dashboard</span>
+                <i class="fas fa-chart-pie"></i> <span class="label">Dashboard</span>
             </a>
 
+            @if(auth()->user()->isSystemAdmin())
             <a href="{{ route('admin.organizations.index') }}"
                 class="{{ request()->routeIs('admin.organizations.*') ? 'active' : '' }}">
-                🏢 <span class="label">Data Organisasi</span>
+                <i class="fas fa-building"></i> <span class="label">Data Organisasi</span>
             </a>
+            @endif
 
             <a href="{{ route('admin.members.index') }}"
                 class="{{ request()->routeIs('admin.members.*') ? 'active' : '' }}">
-                👥 <span class="label">Data Anggota</span>
+                <i class="fas fa-users"></i> <span class="label">Data Anggota</span>
             </a>
+
+            @if(auth()->user()->isSuperAdmin())
+            <a href="{{ route('admin.accounts.index') }}"
+                class="{{ request()->routeIs('admin.accounts.*') ? 'active' : '' }}">
+                <i class="fas fa-user-shield"></i> <span class="label">Kelola Semua Akun</span>
+            </a>
+            @endif
 
             <a href="{{ route('admin.divisions.index') }}"
                 class="{{ request()->routeIs('admin.divisions.*') ? 'active' : '' }}">
-                🏛️ <span class="label">Data Divisi</span>
+                <i class="fas fa-landmark"></i> <span class="label">Data Divisi</span>
             </a>
 
             <a href="{{ route('admin.budget-periods.index') }}"
                 class="{{ request()->routeIs('admin.budget-periods.*') ? 'active' : '' }}">
-                📅 <span class="label">Periode Anggaran</span>
+                <i class="fas fa-calendar-days"></i> <span class="label">Periode Anggaran</span>
             </a>
 
             <a href="{{ route('admin.budget-categories.index') }}"
                 class="{{ request()->routeIs('admin.budget-categories.*') ? 'active' : '' }}">
-                📂 <span class="label">Kategori Anggaran</span>
+                <i class="fas fa-folder-open"></i> <span class="label">Kategori Anggaran</span>
             </a>
 
             <a href="{{ route('admin.organization-budgets.index') }}"
                 class="{{ request()->routeIs('admin.organization-budgets.*') ? 'active' : '' }}">
-                💰 <span class="label">Alokasi Anggaran</span>
+                <i class="fas fa-money-bill-wave"></i> <span class="label">Alokasi Anggaran</span>
             </a>
 
         </nav>
@@ -243,12 +254,12 @@
         <nav class="menu">
             <a href="{{ route('admin.activity-logs.index') }}"
                 class="{{ request()->routeIs('admin.activity-logs.*') ? 'active' : '' }}">
-                📋 <span class="label">Log Aktivitas</span>
+                <i class="fas fa-clipboard-list"></i> <span class="label">Log Aktivitas</span>
             </a>
 
             <a href="{{ route('admin.settings.index') }}"
                 class="{{ request()->routeIs('admin.settings.*') ? 'active' : '' }}">
-                ⚙️ <span class="label">Pengaturan</span>
+                <i class="fas fa-gear"></i> <span class="label">Pengaturan</span>
             </a>
         </nav>
 
@@ -281,6 +292,8 @@
     </main>
 
     @stack('scripts')
+
+    @include('partials.idle-timeout')
 
 </body>
 

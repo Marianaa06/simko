@@ -2,21 +2,30 @@
 
 namespace App\Http\Controllers\Admin;
 
+use App\Http\Controllers\Admin\Concerns\InteractsWithActiveOrganization;
 use App\Http\Controllers\Controller;
 use App\Models\BudgetCategory;
-use App\Models\Organization;
+use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Validation\Rule;
+use Illuminate\View\View;
 
 class BudgetCategoryController extends Controller
 {
-    public function index(Request $request)
+    use InteractsWithActiveOrganization;
+
+    public function index(Request $request): View
     {
-        $organizations = Organization::orderBy('name')->get();
+        $organizations = $this->accessibleOrganizations();
 
         $query = BudgetCategory::with('organization');
 
-        if ($request->filled('organization_id')) {
+        if (! $this->isSystemAdmin()) {
+            $query->where(
+                'organization_id',
+                $this->requireActiveOrganization()->id
+            );
+        } elseif ($request->filled('organization_id')) {
             $query->where(
                 'organization_id',
                 $request->integer('organization_id')
@@ -25,9 +34,7 @@ class BudgetCategoryController extends Controller
 
         $categories = $query->orderBy('name')->get();
 
-        $organization = Organization::find(
-            session('active_organization_id')
-        );
+        $organization = $this->activeOrganization();
 
         return view(
             'admin.budget-categories.index',
@@ -35,15 +42,11 @@ class BudgetCategoryController extends Controller
         );
     }
 
-    public function create()
+    public function create(): View
     {
-        $organizations = Organization::where('is_active', true)
-            ->orderBy('name')
-            ->get();
+        $organizations = $this->accessibleOrganizations();
 
-        $organization = Organization::find(
-            session('active_organization_id')
-        );
+        $organization = $this->activeOrganization();
 
         return view(
             'admin.budget-categories.create',
@@ -51,7 +54,7 @@ class BudgetCategoryController extends Controller
         );
     }
 
-    public function store(Request $request)
+    public function store(Request $request): RedirectResponse
     {
         $validated = $request->validate([
             'organization_id' => [
@@ -70,8 +73,7 @@ class BudgetCategoryController extends Controller
             ],
         ]);
 
-        Organization::where('is_active', true)
-            ->findOrFail($validated['organization_id']);
+        $this->ensureOrganizationAccess((int) $validated['organization_id']);
 
         $request->validate([
             'name' => [
@@ -95,15 +97,13 @@ class BudgetCategoryController extends Controller
             );
     }
 
-    public function edit(BudgetCategory $budgetCategory)
+    public function edit(BudgetCategory $budgetCategory): View
     {
-        $organizations = Organization::where('is_active', true)
-            ->orderBy('name')
-            ->get();
+        $this->ensureRecordAccess($budgetCategory);
 
-        $organization = Organization::find(
-            session('active_organization_id')
-        );
+        $organizations = $this->accessibleOrganizations();
+
+        $organization = $this->activeOrganization();
 
         return view(
             'admin.budget-categories.edit',
@@ -118,7 +118,9 @@ class BudgetCategoryController extends Controller
     public function update(
         Request $request,
         BudgetCategory $budgetCategory
-    ) {
+    ): RedirectResponse {
+        $this->ensureRecordAccess($budgetCategory);
+
         $validated = $request->validate([
             'organization_id' => [
                 'required',
@@ -142,8 +144,7 @@ class BudgetCategoryController extends Controller
             ],
         ]);
 
-        Organization::where('is_active', true)
-            ->findOrFail($validated['organization_id']);
+        $this->ensureOrganizationAccess((int) $validated['organization_id']);
 
         $budgetCategory->update($validated);
 
@@ -155,8 +156,10 @@ class BudgetCategoryController extends Controller
             );
     }
 
-    public function destroy(BudgetCategory $budgetCategory)
+    public function destroy(BudgetCategory $budgetCategory): RedirectResponse
     {
+        $this->ensureRecordAccess($budgetCategory);
+
         $budgetCategory->update([
             'is_active' => false,
         ]);

@@ -1,38 +1,85 @@
 <?php
 
-use Illuminate\Support\Facades\Route;
-use App\Http\Controllers\OrganizationController;
-use App\Http\Controllers\Admin\DashboardController;
-use App\Http\Controllers\Admin\OrganizationController as AdminOrganizationController;
-use App\Http\Controllers\Admin\MemberController;
-use App\Http\Controllers\Admin\DivisionController;
-use App\Http\Controllers\Admin\BudgetPeriodController;
-use App\Http\Controllers\Admin\BudgetCategoryController;
-use App\Http\Controllers\BudgetRequestController;
+use App\Http\Controllers\Admin\AccountController;
 use App\Http\Controllers\Admin\ActivityLogController as AdminActivityLogController;
+use App\Http\Controllers\Admin\BudgetCategoryController;
+use App\Http\Controllers\Admin\BudgetPeriodController;
+use App\Http\Controllers\Admin\DashboardController;
+use App\Http\Controllers\Admin\DivisionController;
+use App\Http\Controllers\Admin\MemberController;
+use App\Http\Controllers\Admin\OrganizationBudgetController as AdminOrganizationBudgetController;
+use App\Http\Controllers\Admin\OrganizationController as AdminOrganizationController;
 use App\Http\Controllers\Admin\SettingController;
+use App\Http\Controllers\Anggota\BuktiTransaksiController;
+use App\Http\Controllers\Anggota\DashboardController as AnggotaDashboardController;
+use App\Http\Controllers\Anggota\LaporanRealisasiController;
+use App\Http\Controllers\Anggota\NotifikasiController;
+use App\Http\Controllers\Anggota\PengajuanDanaController;
+use App\Http\Controllers\Anggota\PengaturanController;
+use App\Http\Controllers\Anggota\RiwayatPengajuanController;
+use App\Http\Controllers\Auth\LoginTotpController;
+use App\Http\Controllers\Bendahara\BudgetRequestController as BendaharaBudgetRequestController;
+use App\Http\Controllers\Bendahara\DashboardController as BendaharaDashboardController;
+use App\Http\Controllers\Bendahara\DisbursementController as BendaharaDisbursementController;
+use App\Http\Controllers\Bendahara\FundReturnController;
+use App\Http\Controllers\Bendahara\KasOrganisasiController;
+use App\Http\Controllers\Bendahara\LaporanKeuanganController;
+use App\Http\Controllers\Ketua\ActivityLogController;
 use App\Http\Controllers\Ketua\ApprovalController;
 use App\Http\Controllers\Ketua\DashboardController as KetuaDashboardController;
-use App\Http\Controllers\Ketua\OrganizationBudgetController;
-use App\Http\Controllers\Admin\OrganizationBudgetController as AdminOrganizationBudgetController;
 use App\Http\Controllers\Ketua\DivisionBudgetController;
-use App\Http\Controllers\Ketua\RealizationController;
 use App\Http\Controllers\Ketua\FinancialReportController;
-use App\Http\Controllers\Ketua\ActivityLogController;
+use App\Http\Controllers\Ketua\OrganizationBudgetController;
+use App\Http\Controllers\Ketua\RealizationController;
+use App\Http\Controllers\OrganizationController;
 use App\Http\Controllers\PengaturanOrganisasiController;
-use App\Http\Controllers\Bendahara\DashboardController as BendaharaDashboardController;
-use App\Http\Controllers\Bendahara\KasOrganisasiController;
-use App\Http\Controllers\Bendahara\BudgetRequestController as BendaharaBudgetRequestController;
-use App\Http\Controllers\Bendahara\DisbursementController as BendaharaDisbursementController;
-use App\Http\Controllers\Anggota\DashboardController as AnggotaDashboardController;
-use App\Http\Controllers\Anggota\PengajuanDanaController;
-use App\Http\Controllers\Anggota\RiwayatPengajuanController;
-use App\Http\Controllers\Anggota\LaporanRealisasiController;
-use App\Http\Controllers\Anggota\BuktiTransaksiController;
-use App\Http\Controllers\Anggota\NotifikasiController;
-use App\Http\Controllers\Anggota\PengaturanController;
+use App\Services\AuditLogService;
+use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\Route;
 
 Route::view('/', 'welcome')->name('home');
+
+Route::middleware('guest')->group(function () {
+    Route::get('/login/totp', [LoginTotpController::class, 'challenge'])
+        ->name('login.totp.challenge');
+
+    Route::post('/login/totp', [LoginTotpController::class, 'verify'])
+        ->middleware('throttle:totp')
+        ->name('login.totp.verify');
+
+    Route::get('/login/totp/setup', [LoginTotpController::class, 'setup'])
+        ->name('login.totp.setup');
+
+    Route::post('/login/totp/setup', [LoginTotpController::class, 'confirmSetup'])
+        ->middleware('throttle:totp')
+        ->name('login.totp.setup.confirm');
+
+    Route::post('/login/totp/cancel', [LoginTotpController::class, 'cancel'])
+        ->name('login.totp.cancel');
+});
+
+Route::post('/logout/idle', function (Request $request) {
+    $user = $request->user();
+
+    if ($user) {
+        app(AuditLogService::class)->record(
+            action: 'SESSION_IDLE_TIMEOUT',
+            module: 'Keamanan',
+            description: 'Sesi berakhir karena tidak ada aktivitas.',
+            userId: $user->id,
+        );
+    }
+
+    Auth::guard('web')->logout();
+    $request->session()->invalidate();
+    $request->session()->regenerateToken();
+
+    return redirect()->route('login')->with(
+        'status',
+        'Sesi berakhir karena tidak ada aktivitas. Silakan login kembali.'
+    );
+})->middleware('auth')->name('logout.idle');
 
 // Dashboard umum bawaan Laravel
 Route::middleware(['auth'])->group(function () {
@@ -49,8 +96,32 @@ Route::middleware('auth')->group(function () {
 });
 
 Route::resource('/admin/organizations', AdminOrganizationController::class)
-    ->middleware(['auth', 'role:admin'])
+    ->except(['show'])
+    ->middleware(['auth', 'role:system_admin'])
     ->names('admin.organizations');
+
+Route::middleware(['auth', 'role:super_admin'])
+    ->prefix('admin/accounts')
+    ->name('admin.accounts.')
+    ->group(function () {
+        Route::get('/', [AccountController::class, 'index'])
+            ->name('index');
+
+        Route::patch('/{user}/block', [AccountController::class, 'block'])
+            ->name('block');
+
+        Route::patch('/{user}/unblock', [AccountController::class, 'unblock'])
+            ->name('unblock');
+
+        Route::patch('/{user}/reset-lockout', [AccountController::class, 'resetLockout'])
+            ->name('reset-lockout');
+
+        Route::patch('/{user}/disable-two-factor', [AccountController::class, 'disableTwoFactor'])
+            ->name('disable-two-factor');
+
+        Route::patch('/{user}/system-role', [AccountController::class, 'updateSystemRole'])
+            ->name('update-system-role');
+    });
 
 Route::resource('/admin/members', MemberController::class)
     ->only(['index', 'create', 'store', 'edit', 'update'])
@@ -64,6 +135,18 @@ Route::patch('/admin/members/{user}/role', [MemberController::class, 'updateRole
 Route::patch('/admin/members/{user}/status', [MemberController::class, 'toggleStatus'])
     ->middleware(['auth', 'role:admin'])
     ->name('admin.members.toggle-status');
+
+Route::patch('/admin/members/{user}/system-role', [MemberController::class, 'updateSystemRole'])
+    ->middleware(['auth', 'role:super_admin'])
+    ->name('admin.members.update-system-role');
+
+Route::patch('/admin/members/{user}/block', [MemberController::class, 'blockAccount'])
+    ->middleware(['auth', 'role:admin'])
+    ->name('admin.members.block');
+
+Route::patch('/admin/members/{user}/unblock', [MemberController::class, 'unblockAccount'])
+    ->middleware(['auth', 'role:admin'])
+    ->name('admin.members.unblock');
 
 Route::resource('/admin/divisions', DivisionController::class)
     ->except(['show'])
@@ -80,17 +163,6 @@ Route::resource('/admin/budget-categories', BudgetCategoryController::class)
     ->middleware(['auth', 'role:admin'])
     ->names('admin.budget-categories');
 
-Route::middleware(['auth', 'role:bendahara'])->group(function () {
-    Route::get('/budget-requests', [BudgetRequestController::class, 'index'])
-        ->name('budget-requests.index');
-
-    Route::get('/budget-requests/create', [BudgetRequestController::class, 'create'])
-        ->name('budget-requests.create');
-
-    Route::post('/budget-requests', [BudgetRequestController::class, 'store'])
-        ->name('budget-requests.store');
-});
-
 Route::get('/admin/activity-logs', [AdminActivityLogController::class, 'index'])
     ->middleware(['auth', 'role:admin'])
     ->name('admin.activity-logs.index');
@@ -103,28 +175,29 @@ Route::put('/admin/settings', [SettingController::class, 'update'])
     ->middleware(['auth', 'role:admin'])
     ->name('admin.settings.update');
 
-
 Route::get('/admin/dashboard', [DashboardController::class, 'index'])
     ->middleware(['auth', 'role:admin'])
     ->name('admin.dashboard');
 
-Route::get('/admin/organization-budgets', [AdminOrganizationBudgetController::class, 'index'])
-    ->name('admin.organization-budgets.index');
+Route::middleware(['auth', 'role:admin'])->group(function () {
+    Route::get('/admin/organization-budgets', [AdminOrganizationBudgetController::class, 'index'])
+        ->name('admin.organization-budgets.index');
 
-Route::get('/admin/organization-budgets/create', [AdminOrganizationBudgetController::class, 'create'])
-    ->name('admin.organization-budgets.create');
+    Route::get('/admin/organization-budgets/create', [AdminOrganizationBudgetController::class, 'create'])
+        ->name('admin.organization-budgets.create');
 
-Route::post('/admin/organization-budgets', [AdminOrganizationBudgetController::class, 'store'])
-    ->name('admin.organization-budgets.store');
+    Route::post('/admin/organization-budgets', [AdminOrganizationBudgetController::class, 'store'])
+        ->name('admin.organization-budgets.store');
 
-Route::get('/admin/organization-budgets/{organizationBudget}/edit', [AdminOrganizationBudgetController::class, 'edit'])
-    ->name('admin.organization-budgets.edit');
+    Route::get('/admin/organization-budgets/{organizationBudget}/edit', [AdminOrganizationBudgetController::class, 'edit'])
+        ->name('admin.organization-budgets.edit');
 
-Route::put('/admin/organization-budgets/{organizationBudget}', [AdminOrganizationBudgetController::class, 'update'])
-    ->name('admin.organization-budgets.update');
+    Route::put('/admin/organization-budgets/{organizationBudget}', [AdminOrganizationBudgetController::class, 'update'])
+        ->name('admin.organization-budgets.update');
 
-Route::delete('/admin/organization-budgets/{organizationBudget}', [AdminOrganizationBudgetController::class, 'destroy'])
-    ->name('admin.organization-budgets.destroy');
+    Route::delete('/admin/organization-budgets/{organizationBudget}', [AdminOrganizationBudgetController::class, 'destroy'])
+        ->name('admin.organization-budgets.destroy');
+});
 
 Route::get('/ketua/division-budgets', [DivisionBudgetController::class, 'index'])
     ->middleware(['auth', 'role:ketua'])
@@ -165,48 +238,47 @@ Route::middleware(['auth', 'role:bendahara'])
         Route::get('/pencairan-dana', [BendaharaDisbursementController::class, 'index'])
             ->name('pencairan-dana.index');
 
-        Route::get('/realisasi-anggaran', [\App\Http\Controllers\Bendahara\RealizationController::class, 'index'])
+        Route::get('/realisasi-anggaran', [App\Http\Controllers\Bendahara\RealizationController::class, 'index'])
             ->name('realisasi-anggaran.index');
 
         Route::get(
             '/realisasi-anggaran/{id}/create',
-            [\App\Http\Controllers\Bendahara\RealizationController::class, 'create']
+            [App\Http\Controllers\Bendahara\RealizationController::class, 'create']
         )->name('realisasi-anggaran.create');
 
         Route::post(
             '/realisasi-anggaran/{id}',
-            [\App\Http\Controllers\Bendahara\RealizationController::class, 'store']
+            [App\Http\Controllers\Bendahara\RealizationController::class, 'store']
         )->name('realisasi-anggaran.store');
 
         Route::get(
             '/pengembalian-dana',
-            [\App\Http\Controllers\Bendahara\FundReturnController::class, 'index']
+            [FundReturnController::class, 'index']
         )->name('pengembalian-dana.index');
 
         Route::get(
             '/pengembalian-dana/{id}/create',
-            [\App\Http\Controllers\Bendahara\FundReturnController::class, 'create']
+            [FundReturnController::class, 'create']
         )->name('pengembalian-dana.create');
 
         Route::post(
             '/pengembalian-dana/{id}',
-            [\App\Http\Controllers\Bendahara\FundReturnController::class, 'store']
+            [FundReturnController::class, 'store']
         )->name('pengembalian-dana.store');
 
         Route::get(
             '/laporan-keuangan',
-            [\App\Http\Controllers\Bendahara\LaporanKeuanganController::class, 'index']
+            [LaporanKeuanganController::class, 'index']
         )->name('laporan-keuangan.index');
 
-        Route::get('/activity-logs', [\App\Http\Controllers\Bendahara\ActivityLogController::class, 'index'])
+        Route::get('/activity-logs', [App\Http\Controllers\Bendahara\ActivityLogController::class, 'index'])
             ->name('activity-logs.index');
 
-        Route::get('/pengaturan', [\App\Http\Controllers\Bendahara\PengaturanController::class, 'index'])
+        Route::get('/pengaturan', [App\Http\Controllers\Bendahara\PengaturanController::class, 'index'])
             ->name('pengaturan.index');
     });
 
-
-//Role Ketua
+// Role Ketua
 Route::get('/ketua/dashboard', [KetuaDashboardController::class, 'index'])
     ->middleware(['auth', 'role:ketua'])
     ->name('ketua.dashboard');
@@ -248,7 +320,6 @@ Route::middleware(['auth', 'role:ketua'])->group(function () {
         ->name('ketua.approvals.decide');
 });
 
-
 // ROLE ANGGOTA
 Route::middleware(['auth', 'role:anggota'])->group(function () {
 
@@ -288,6 +359,4 @@ Route::middleware(['auth', 'role:anggota'])->group(function () {
         ->name('anggota.pengaturan.update');
 });
 
-
-
-require __DIR__ . '/settings.php';
+require __DIR__.'/settings.php';

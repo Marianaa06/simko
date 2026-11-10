@@ -3,55 +3,70 @@
 namespace App\Http\Controllers;
 
 use App\Models\Organization;
+use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\View\View;
 
 class OrganizationController extends Controller
 {
-    public function index()
+    public function index(): View|RedirectResponse
     {
         $user = Auth::user();
 
-        if (!$user) {
+        if (! $user) {
             return redirect()->route('login');
         }
 
-        $organizations = $user->organizations()
-            ->wherePivot('is_active', true)
-            ->where('organizations.is_active', true)
-            ->get();
+        $organizations = $user->isSystemAdmin()
+            ? Organization::where('is_active', true)->orderBy('name')->get()
+            : $user->organizations()
+                ->wherePivot('is_active', true)
+                ->where('organizations.is_active', true)
+                ->get();
 
         return view('organizations.select', [
-            'organizations' => $organizations
+            'organizations' => $organizations,
         ]);
     }
 
-    public function select(Request $request)
+    public function select(Request $request): RedirectResponse
     {
         $request->validate([
-            'organization_id' => ['required', 'integer']
+            'organization_id' => ['required', 'integer'],
         ]);
 
         $user = Auth::user();
 
-        if (!$user) {
+        if (! $user) {
             return redirect()->route('login');
         }
 
-        $organization = Organization::whereHas('users', function ($query) use ($user) {
-            $query->where('users.id', $user->id)
-                ->where('organization_user.is_active', true);
-        })
-        ->where('is_active', true)
-        ->findOrFail($request->organization_id);
+        if ($user->isSystemAdmin()) {
+            $organization = Organization::where('is_active', true)
+                ->whereKey($request->organization_id)
+                ->firstOrFail();
+        } else {
+            $organization = Organization::whereHas('users', function ($query) use ($user) {
+                $query->where('users.id', $user->id)
+                    ->where('organization_user.is_active', true);
+            })
+                ->where('is_active', true)
+                ->whereKey($request->organization_id)
+                ->firstOrFail();
+        }
 
         session([
-            'active_organization_id' => $organization->id
+            'active_organization_id' => $organization->id,
         ]);
+
+        if ($user->isSystemAdmin()) {
+            return redirect()->route('admin.dashboard');
+        }
 
         $role = $user->roleInOrganization($organization->id);
 
-        if (!$role) {
+        if (! $role) {
             abort(403, 'Role organisasi tidak ditemukan.');
         }
 

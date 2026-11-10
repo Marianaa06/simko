@@ -2,47 +2,56 @@
 
 namespace App\Http\Controllers\Admin;
 
+use App\Http\Controllers\Admin\Concerns\InteractsWithActiveOrganization;
 use App\Http\Controllers\Controller;
 use App\Models\BudgetPeriod;
 use App\Models\OrganizationBudget;
+use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Validation\Rule;
+use Illuminate\View\View;
 
 class OrganizationBudgetController extends Controller
 {
-    public function index()
-    {
-        $organizationId = session('active_organization_id');
+    use InteractsWithActiveOrganization;
 
-        abort_unless($organizationId, 403, 'Organisasi aktif tidak ditemukan.');
+    public function index(): View
+    {
+        $organizationId = $this->requireActiveOrganization()->id;
 
         $budgets = OrganizationBudget::with('budgetPeriod')
             ->where('organization_id', $organizationId)
             ->latest()
             ->paginate(10);
 
-        return view('admin.organization-budgets.index', compact('budgets'));
+        $organization = $this->activeOrganization();
+
+        return view('admin.organization-budgets.index', compact(
+            'budgets',
+            'organization'
+        ));
     }
 
-    public function create()
+    public function create(): View
     {
-        $organizationId = session('active_organization_id');
-
-        abort_unless($organizationId, 403, 'Organisasi aktif tidak ditemukan.');
+        $organizationId = $this->requireActiveOrganization()->id;
 
         $periods = BudgetPeriod::where('organization_id', $organizationId)
             ->orderByDesc('start_date')
             ->get();
 
-        return view('admin.organization-budgets.create', compact('periods'));
+        $organization = $this->activeOrganization();
+
+        return view('admin.organization-budgets.create', compact(
+            'periods',
+            'organization'
+        ));
     }
 
-    public function store(Request $request)
+    public function store(Request $request): RedirectResponse
     {
-        $organizationId = session('active_organization_id');
-
-        abort_unless($organizationId, 403, 'Organisasi aktif tidak ditemukan.');
+        $organizationId = $this->requireActiveOrganization()->id;
 
         $validated = $request->validate([
             'budget_period_id' => [
@@ -71,14 +80,19 @@ class OrganizationBudgetController extends Controller
             ->with('success', 'Alokasi anggaran berhasil ditambahkan.');
     }
 
-    public function edit(OrganizationBudget $organizationBudget)
+    public function edit(OrganizationBudget $organizationBudget): View
     {
         $this->ensureSameOrganization($organizationBudget);
 
-        return view('admin.organization-budgets.edit', compact('organizationBudget'));
+        $organization = $this->activeOrganization();
+
+        return view('admin.organization-budgets.edit', compact(
+            'organizationBudget',
+            'organization'
+        ));
     }
 
-    public function update(Request $request, OrganizationBudget $organizationBudget)
+    public function update(Request $request, OrganizationBudget $organizationBudget): RedirectResponse
     {
         $this->ensureSameOrganization($organizationBudget);
 
@@ -94,7 +108,7 @@ class OrganizationBudgetController extends Controller
             ->with('success', 'Alokasi anggaran berhasil diperbarui.');
     }
 
-    public function destroy(OrganizationBudget $organizationBudget)
+    public function destroy(OrganizationBudget $organizationBudget): RedirectResponse
     {
         $this->ensureSameOrganization($organizationBudget);
 
@@ -107,9 +121,6 @@ class OrganizationBudgetController extends Controller
 
     private function ensureSameOrganization(OrganizationBudget $organizationBudget): void
     {
-        abort_unless(
-            $organizationBudget->organization_id == session('active_organization_id'),
-            404
-        );
+        $this->ensureRecordAccess($organizationBudget);
     }
 }

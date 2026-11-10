@@ -7,18 +7,89 @@ use App\Models\Organization;
 use App\Models\Role;
 use App\Models\User;
 use App\Services\AuditLogService;
+use App\Services\LoginSecurityService;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Validation\Rule;
 
 class MemberController extends Controller
 {
+    private function isSystemAdmin(): bool
+    {
+        return (bool) auth()->user()?->isSystemAdmin();
+    }
+
+    private function activeOrganization(): ?Organization
+    {
+        $organizationId = session('active_organization_id');
+
+        if (! $organizationId) {
+            return null;
+        }
+
+        return Organization::where('is_active', true)->find($organizationId);
+    }
+
+    private function orgRoles()
+    {
+        return Role::whereNotIn('name', ['super_admin'])->orderBy('id')->get();
+    }
+
+    private function ensureOrganizationAccess(int $organizationId): void
+    {
+        if ($this->isSystemAdmin()) {
+            return;
+        }
+
+        $activeOrganization = $this->activeOrganization();
+
+        if (! $activeOrganization || $activeOrganization->id !== $organizationId) {
+            abort(403, 'Kamu hanya dapat mengelola anggota organisasi aktif.');
+        }
+    }
+
+    private function ensureMemberAccess(User $member): void
+    {
+        if ($this->isSystemAdmin()) {
+            return;
+        }
+
+        $activeOrganization = $this->activeOrganization();
+
+        $hasAccess = $activeOrganization
+            && $member->organizations()
+                ->where('organizations.id', $activeOrganization->id)
+                ->exists();
+
+        if (! $hasAccess) {
+            abort(403, 'Kamu tidak memiliki akses ke anggota ini.');
+        }
+    }
+
+    private function ensureCanManageSystemAccount(User $member): void
+    {
+        if ($member->isSystemAdmin() && ! auth()->user()?->isSuperAdmin()) {
+            abort(403, 'Hanya Super Admin yang dapat mengelola akun sistem.');
+        }
+    }
+
+    private function accessibleOrganizations()
+    {
+        if ($this->isSystemAdmin()) {
+            return Organization::where('is_active', true)
+                ->orderBy('name')->get();
+        }
+
+        $activeOrganization = $this->activeOrganization();
+
+        return collect($activeOrganization ? [$activeOrganization] : []);
+    }
+
     public function index(Request $request)
     {
-        $organizations = Organization::where('is_active', true)
-            ->orderBy('name')->get();
-
-        $roles = Role::orderBy('id')->get();
+        $activeOrganization = $this->activeOrganization();
+        $organizations = $this->accessibleOrganizations();
+        $roles = $this->orgRoles();
 
         $query = User::query()->with([
             'organizations' => function ($query) {
@@ -26,7 +97,16 @@ class MemberController extends Controller
             }
         ]);
 
-        if ($request->filled('organization_id')) {
+        if (! $this->isSystemAdmin()) {
+            if (! $activeOrganization) {
+                abort(403, 'Organisasi aktif belum dipilih.');
+            }
+
+            $query->whereHas('organizations', function ($query) use ($activeOrganization) {
+                $query->where('organizations.id', $activeOrganization->id)
+                    ->where('organization_user.is_active', true);
+            });
+        } elseif ($request->filled('organization_id')) {
             $organizationId = $request->integer('organization_id');
 
             $query->whereHas('organizations', function ($query) use ($organizationId) {
@@ -36,22 +116,36 @@ class MemberController extends Controller
         }
 
         $users = $query->orderBy('name')->get();
+        $organization = $activeOrganization;
 
-        $organization = Organization::find(session('active_organization_id'));
+        $canManageSystemAccounts = (bool) auth()->user()?->isSuperAdmin();
+
+        $systemUsers = $canManageSystemAccounts
+            ? User::query()
+                ->where(function ($query) {
+                    $query->where('is_super_admin', true)
+                        ->orWhere('is_system_admin', true);
+                })
+                ->orderBy('name')
+                ->get()
+            : collect();
 
         return view('admin.members.index', compact(
-            'users', 'organizations', 'roles', 'organization'
+            'users',
+            'organizations',
+            'roles',
+            'organization',
+            'activeOrganization',
+            'canManageSystemAccounts',
+            'systemUsers',
         ));
     }
 
     public function create()
     {
-        $organizations = Organization::where('is_active', true)
-            ->orderBy('name')->get();
-
-        $roles = Role::orderBy('id')->get();
-
-        $organization = Organization::find(session('active_organization_id'));
+        $organizations = $this->accessibleOrganizations();
+        $roles = $this->orgRoles();
+        $organization = $this->activeOrganization();
 
         return view('admin.members.create', compact(
             'organizations', 'roles', 'organization'
@@ -68,8 +162,13 @@ class MemberController extends Controller
             'role_id' => ['required', 'integer', 'exists:roles,id'],
         ]);
 
+        $this->ensureOrganizationAccess((int) $validated['organization_id']);
+
         $organization = Organization::where('is_active', true)
             ->findOrFail($validated['organization_id']);
+
+        $role = Role::whereNotIn('name', ['super_admin'])
+            ->findOrFail($validated['role_id']);
 
         $user = User::create([
             'name' => $validated['name'],
@@ -77,12 +176,13 @@ class MemberController extends Controller
             'password' => Hash::make($validated['password']),
         ]);
 
+        $user->forceFill(['email_verified_at' => now()])->save();
+
         $user->organizations()->attach($organization->id, [
-            'role_id' => $validated['role_id'],
+            'role_id' => $role->id,
             'is_active' => true,
         ]);
 
-        AuditLogService::class;
         app(AuditLogService::class)->record(
             action: 'CREATE',
             module: 'Data Anggota',
@@ -91,7 +191,7 @@ class MemberController extends Controller
                 'name' => $user->name,
                 'email' => $user->email,
                 'organization' => $organization->name,
-                'role_id' => $validated['role_id'],
+                'role_id' => $role->id,
             ]
         );
 
@@ -101,14 +201,15 @@ class MemberController extends Controller
 
     public function edit(User $member)
     {
-        $organizations = Organization::where('is_active', true)
-            ->orderBy('name')->get();
+        $this->ensureMemberAccess($member);
+        $this->ensureCanManageSystemAccount($member);
 
-        $roles = Role::orderBy('id')->get();
+        $organizations = $this->accessibleOrganizations();
+        $roles = $this->orgRoles();
 
         $member->load('organizations');
 
-        $organization = Organization::find(session('active_organization_id'));
+        $organization = $this->activeOrganization();
 
         return view('admin.members.edit', [
             'user' => $member,
@@ -120,6 +221,9 @@ class MemberController extends Controller
 
     public function update(Request $request, User $member)
     {
+        $this->ensureMemberAccess($member);
+        $this->ensureCanManageSystemAccount($member);
+
         $validated = $request->validate([
             'name' => ['required', 'string', 'max:255'],
             'email' => [
@@ -161,6 +265,9 @@ class MemberController extends Controller
             'role_id' => ['required', 'integer', 'exists:roles,id'],
         ]);
 
+        $this->ensureOrganizationAccess((int) $validated['organization_id']);
+        $this->ensureCanManageSystemAccount($user);
+
         $organization = Organization::where('is_active', true)
             ->findOrFail($validated['organization_id']);
 
@@ -174,10 +281,11 @@ class MemberController extends Controller
 
         $oldRoleId = $membership->pivot->role_id;
         $oldRole = Role::find($oldRoleId);
-        $newRole = Role::findOrFail($validated['role_id']);
+        $newRole = Role::whereNotIn('name', ['super_admin'])
+            ->findOrFail($validated['role_id']);
 
         $user->organizations()->updateExistingPivot($organization->id, [
-            'role_id' => $validated['role_id'],
+            'role_id' => $newRole->id,
         ]);
 
         app(AuditLogService::class)->record(
@@ -199,6 +307,13 @@ class MemberController extends Controller
         $validated = $request->validate([
             'organization_id' => ['required', 'integer', 'exists:organizations,id'],
         ]);
+
+        $this->ensureOrganizationAccess((int) $validated['organization_id']);
+        $this->ensureCanManageSystemAccount($user);
+
+        if ($user->id === auth()->id()) {
+            return back()->with('error', 'Kamu tidak dapat mengubah status keanggotaan sendiri.');
+        }
 
         $organization = Organization::where('is_active', true)
             ->findOrFail($validated['organization_id']);
@@ -235,5 +350,98 @@ class MemberController extends Controller
                     ? 'Anggota berhasil dinonaktifkan.'
                     : 'Anggota berhasil diaktifkan.'
             );
+    }
+
+    public function updateSystemRole(Request $request, User $user)
+    {
+        abort_unless(auth()->user()?->isSuperAdmin(), 403);
+
+        $validated = $request->validate([
+            'is_super_admin' => ['required', 'boolean'],
+        ]);
+
+        $makeSuperAdmin = (bool) $validated['is_super_admin'];
+
+        if ($makeSuperAdmin) {
+            if ($user->isSuperAdmin()) {
+                return back()->with('success', 'Akun sudah menjadi Super Admin.');
+            }
+
+            $user->forceFill([
+                'is_super_admin' => true,
+                'is_system_admin' => true,
+            ])->save();
+
+            app(AuditLogService::class)->record(
+                action: 'UPDATE',
+                module: 'Akun Sistem',
+                description: 'Mempromosikan ' . $user->name . ' menjadi Super Admin',
+                oldValues: ['is_super_admin' => false],
+                newValues: ['is_super_admin' => true, 'is_system_admin' => true],
+                userId: auth()->id(),
+            );
+
+            return back()->with('success', 'Akun berhasil dipromosikan menjadi Super Admin.');
+        }
+
+        if (! $user->isSuperAdmin()) {
+            return back()->with('success', 'Akun bukan Super Admin.');
+        }
+
+        if ($user->id === auth()->id()) {
+            return back()->with('error', 'Kamu tidak dapat menurunkan Super Admin milik sendiri.');
+        }
+
+        if (User::where('is_super_admin', true)->count() <= 1) {
+            return back()->with('error', 'Minimal harus ada satu Super Admin aktif.');
+        }
+
+        $user->forceFill([
+            'is_super_admin' => false,
+            'is_system_admin' => true,
+        ])->save();
+
+        app(AuditLogService::class)->record(
+            action: 'UPDATE',
+            module: 'Akun Sistem',
+            description: 'Menurunkan ' . $user->name . ' menjadi Admin Sistem',
+            oldValues: ['is_super_admin' => true],
+            newValues: ['is_super_admin' => false, 'is_system_admin' => true],
+            userId: auth()->id(),
+        );
+
+        return back()->with('success', 'Akun berhasil diturunkan menjadi Admin Sistem.');
+    }
+
+    public function blockAccount(Request $request, User $user)
+    {
+        $this->ensureMemberAccess($user);
+        $this->ensureCanManageSystemAccount($user);
+
+        if ($user->id === auth()->id()) {
+            return back()->with('error', 'Kamu tidak dapat memblokir akun sendiri.');
+        }
+
+        $validated = $request->validate([
+            'reason' => ['nullable', 'string', 'max:255'],
+        ]);
+
+        app(LoginSecurityService::class)->block(
+            $user,
+            auth()->id(),
+            $validated['reason'] ?? 'Diblokir oleh administrator.'
+        );
+
+        return back()->with('success', 'Akun berhasil diblokir.');
+    }
+
+    public function unblockAccount(User $user)
+    {
+        $this->ensureMemberAccess($user);
+        $this->ensureCanManageSystemAccount($user);
+
+        app(LoginSecurityService::class)->unblock($user, auth()->id());
+
+        return back()->with('success', 'Akun berhasil diaktifkan kembali.');
     }
 }

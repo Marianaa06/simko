@@ -10,13 +10,31 @@ class CheckRole
 {
     public function handle(Request $request, Closure $next, string $role): Response
     {
-        if (!auth()->check()) {
+        if (! auth()->check()) {
             return redirect()->route('login');
         }
 
         $user = auth()->user();
 
-        // Admin Sistem boleh mengakses dashboard admin
+        if ($role === 'super_admin') {
+            if ($user->isSuperAdmin()) {
+                return $next($request);
+            }
+
+            abort(403, 'Kamu tidak memiliki hak akses ke halaman ini.');
+        }
+
+        // Hanya Admin Sistem dan Super Admin yang boleh mengelola data
+        // tingkat sistem (mis. organisasi).
+        if ($role === 'system_admin') {
+            if ($user->isSystemAdmin()) {
+                return $next($request);
+            }
+
+            abort(403, 'Kamu tidak memiliki hak akses ke halaman ini.');
+        }
+
+        // Admin Sistem (termasuk Super Admin) boleh mengakses dashboard admin
         // tanpa harus memilih organisasi.
         if ($role === 'admin' && $user->isSystemAdmin()) {
             return $next($request);
@@ -24,14 +42,13 @@ class CheckRole
 
         $organizationId = session('active_organization_id');
 
-        if (!$organizationId) {
+        if (! $organizationId) {
             abort(403, 'Organisasi aktif belum dipilih.');
         }
 
         $userRole = $user->roleInOrganization((int) $organizationId);
-        
 
-        if (!$userRole || $userRole->name !== $role) {
+        if (! $userRole || $userRole->name !== $role) {
             abort(403, 'Kamu tidak memiliki hak akses ke halaman ini.');
         }
 
