@@ -40,7 +40,7 @@ class TwoFactorChallengeTest extends TestCase
 
     public function test_totp_setup_page_can_be_rendered(): void
     {
-        $user = User::factory()->create();
+        $user = User::factory()->systemAdmin()->create();
 
         $this->post(route('login.store'), [
             'email' => $user->email,

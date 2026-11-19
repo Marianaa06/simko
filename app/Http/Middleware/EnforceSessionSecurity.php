@@ -18,7 +18,7 @@ class EnforceSessionSecurity
             return $next($request);
         }
 
-        if (method_exists($user, 'isBlocked') && $user->isBlocked()) {
+        if ($user->isBlocked()) {
             app(AuditLogService::class)->record(
                 action: 'SESSION_BLOCKED_ACCOUNT',
                 module: 'Keamanan',
@@ -30,9 +30,9 @@ class EnforceSessionSecurity
             $request->session()->invalidate();
             $request->session()->regenerateToken();
 
-            return redirect()->route('login')->withErrors([
+            return $this->preventCaching(redirect()->route('login')->withErrors([
                 'email' => 'Akun diblokir. Hubungi Super Admin untuk membuka akses.',
-            ]);
+            ]));
         }
 
         $timeout = (int) config('security.idle_timeout', 300);
@@ -50,14 +50,29 @@ class EnforceSessionSecurity
             $request->session()->invalidate();
             $request->session()->regenerateToken();
 
-            return redirect()->route('login')->with(
+            return $this->preventCaching(redirect()->route('login')->with(
                 'status',
                 'Sesi berakhir karena tidak ada aktivitas selama '.intdiv($timeout, 60).' menit. Silakan login kembali.'
-            );
+            ));
         }
 
         $request->session()->put('last_activity_at', now()->getTimestamp());
 
-        return $next($request);
+        return $this->preventCaching($next($request));
+    }
+
+    /**
+     * Cegah halaman terautentikasi disimpan di cache browser.
+     *
+     * Dengan begitu, menekan tombol Back setelah logout tidak menampilkan
+     * kembali dashboard dari cache/bfcache.
+     */
+    private function preventCaching(Response $response): Response
+    {
+        $response->headers->set('Cache-Control', 'no-store, no-cache, must-revalidate, max-age=0');
+        $response->headers->set('Pragma', 'no-cache');
+        $response->headers->set('Expires', 'Sat, 01 Jan 2000 00:00:00 GMT');
+
+        return $response;
     }
 }

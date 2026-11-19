@@ -223,7 +223,12 @@ new #[Title('Security settings')] class extends Component {
 
                             <div class="flex justify-start">
                                 <flux:text variant="subtle">
-                                    Autentikasi dua faktor wajib aktif dan tidak dapat dinonaktifkan.
+                                    @if (auth()->user()?->isSystemAdmin())
+                                        Autentikasi dua faktor wajib aktif untuk Super Admin dan Admin Sistem.
+                                    @else
+                                        Autentikasi dua faktor bersifat opsional. Kelola di
+                                        <flux:link :href="route('security.index')">halaman Keamanan Akun</flux:link>.
+                                    @endif
                                 </flux:text>
                             </div>
 

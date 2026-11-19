@@ -16,9 +16,23 @@ class AuthenticationTest extends TestCase
         $this->get(route('login'))->assertOk();
     }
 
-    public function test_users_without_two_factor_are_redirected_to_totp_setup(): void
+    public function test_regular_users_without_two_factor_can_login_directly(): void
     {
         $user = User::factory()->create();
+
+        $this->post(route('login.store'), [
+            'email' => $user->email,
+            'password' => 'password',
+        ])->assertSessionHasNoErrors()
+            ->assertRedirect(route('organizations.index'));
+
+        $this->assertAuthenticatedAs($user);
+        $this->assertNull($user->fresh()->two_factor_secret);
+    }
+
+    public function test_system_admins_without_two_factor_are_redirected_to_totp_setup(): void
+    {
+        $user = User::factory()->systemAdmin()->create();
 
         $this->post(route('login.store'), [
             'email' => $user->email,
@@ -30,9 +44,9 @@ class AuthenticationTest extends TestCase
         $this->assertNotNull($user->fresh()->two_factor_secret);
     }
 
-    public function test_users_can_complete_login_after_totp_setup(): void
+    public function test_system_admins_can_complete_login_after_totp_setup(): void
     {
-        $user = User::factory()->create();
+        $user = User::factory()->systemAdmin()->create();
 
         $this->post(route('login.store'), [
             'email' => $user->email,
@@ -45,7 +59,7 @@ class AuthenticationTest extends TestCase
         $this->post(route('login.totp.setup.confirm'), [
             'code' => $code,
         ])->assertSessionHasNoErrors()
-            ->assertRedirect(route('organizations.index'));
+            ->assertRedirect(route('admin.dashboard'));
 
         $this->assertAuthenticatedAs($user);
         $this->assertNotNull($user->fresh()->two_factor_confirmed_at);

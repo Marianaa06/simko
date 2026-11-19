@@ -58,6 +58,7 @@ class OrganizationController extends Controller
 
         session([
             'active_organization_id' => $organization->id,
+            'active_organization_name' => $organization->name,
         ]);
 
         if ($user->isSystemAdmin()) {

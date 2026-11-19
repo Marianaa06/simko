@@ -9,9 +9,11 @@ use Closure;
 use Illuminate\Auth\Events\Failed;
 use Illuminate\Contracts\Auth\StatefulGuard;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
+use Laravel\Fortify\Contracts\LoginResponse;
 use Laravel\Fortify\Fortify;
 use Laravel\Fortify\LoginRateLimiter;
 
@@ -24,7 +26,7 @@ class AttemptPasswordAuthentication
         protected LoginTotpService $totp,
     ) {}
 
-    public function handle(Request $request, Closure $next)
+    public function handle(Request $request, Closure $next): mixed
     {
         $email = Str::lower(trim((string) $request->input(Fortify::username())));
         $request->merge([Fortify::username() => $email]);
@@ -55,7 +57,7 @@ class AttemptPasswordAuthentication
                 $this->security->registerFailure($user);
             }
 
-            event(new Failed($this->guard, $user, $credentials));
+            event(new Failed('web', $user, $credentials));
 
             throw ValidationException::withMessages([
                 Fortify::username() => [trans('auth.failed')],
@@ -66,6 +68,13 @@ class AttemptPasswordAuthentication
         $this->security->resetFailures($user);
 
         $challenge = $this->totp->start($user, $request);
+
+        if (! $challenge) {
+            Auth::guard('web')->login($user, $request->boolean('remember'));
+            $request->session()->regenerate();
+
+            return app(LoginResponse::class)->toResponse($request);
+        }
 
         return redirect()->route(
             $challenge->stage === 'enroll'

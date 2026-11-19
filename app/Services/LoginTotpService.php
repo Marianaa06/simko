@@ -13,11 +13,26 @@ use Laravel\Fortify\Fortify;
 
 class LoginTotpService
 {
-    public function start(User $user, Request $request): LoginTotpChallenge
+    /**
+     * Siapkan tantangan TOTP untuk pengguna.
+     *
+     * Super Admin dan Admin Sistem wajib memiliki 2FA, sehingga pengguna
+     * tersebut selalu diarahkan ke tahap enrollment bila belum aktif.
+     * Pengguna biasa hanya ditantang bila sudah mengaktifkan 2FA sendiri.
+     * Nilai null berarti pengguna boleh langsung login tanpa TOTP.
+     */
+    public function start(User $user, Request $request): ?LoginTotpChallenge
     {
-        $stage = $user->hasEnabledTwoFactorAuthentication() && $this->secret($user) !== null
-            ? 'challenge'
-            : 'enroll';
+        $hasEnabledTwoFactor = $user->hasEnabledTwoFactorAuthentication()
+            && $this->secret($user) !== null;
+
+        if (! $hasEnabledTwoFactor && ! $user->isSystemAdmin()) {
+            $request->session()->forget('login.totp_token');
+
+            return null;
+        }
+
+        $stage = $hasEnabledTwoFactor ? 'challenge' : 'enroll';
 
         if ($stage === 'enroll') {
             app(EnableTwoFactorAuthentication::class)($user, true);
@@ -96,7 +111,7 @@ class LoginTotpService
             return false;
         }
 
-        return is_array($codes) && in_array($code, $codes, true);
+        return in_array($code, $codes, true);
     }
 
     public function registerFailedAttempt(LoginTotpChallenge $challenge): bool

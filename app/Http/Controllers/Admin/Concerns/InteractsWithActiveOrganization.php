@@ -62,7 +62,10 @@ trait InteractsWithActiveOrganization
                 ->first();
 
             if ($fallback) {
-                session(['active_organization_id' => $fallback->id]);
+                session([
+                    'active_organization_id' => $fallback->id,
+                    'active_organization_name' => $fallback->name,
+                ]);
 
                 return $fallback;
             }

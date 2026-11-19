@@ -5,6 +5,14 @@
 
 <script>
     (function () {
+        // Jika halaman dipulihkan dari bfcache (mis. tombol Back browser),
+        // paksa muat ulang agar server memeriksa ulang status login.
+        window.addEventListener('pageshow', (event) => {
+            if (event.persisted) {
+                window.location.reload();
+            }
+        });
+
         const timeout = {{ (int) config('security.idle_timeout', 300) }} * 1000;
 
         if (! timeout) {

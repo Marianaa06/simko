@@ -280,6 +280,12 @@
                 <span>Notifikasi</span>
             </a>
 
+            <a href="{{ route('security.index') }}"
+                class="{{ request()->routeIs('security.*') ? 'active' : '' }}">
+                <i class="fas fa-shield-halved"></i>
+                <span>Keamanan Akun</span>
+            </a>
+
             <a href="{{ route('anggota.pengaturan.index') }}"
                 class="{{ request()->routeIs('anggota.pengaturan.*') ? 'active' : '' }}">
                 <i class="fas fa-cog"></i>

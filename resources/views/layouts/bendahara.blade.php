@@ -315,6 +315,12 @@
                 <span>Log Aktivitas</span>
             </a>
 
+            <a href="{{ route('security.index') }}"
+                class="sidebar-link {{ request()->routeIs('security.*') ? 'active' : '' }}">
+                <i class="fas fa-shield-halved"></i>
+                <span>Keamanan Akun</span>
+            </a>
+
             <a href="{{ route('bendahara.pengaturan.index') }}"
                 class="sidebar-link {{ request()->routeIs('bendahara.pengaturan.*') ? 'active' : '' }}">
                 <i class="fas fa-cog"></i>

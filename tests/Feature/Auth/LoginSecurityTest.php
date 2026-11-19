@@ -101,6 +101,9 @@ class LoginSecurityTest extends TestCase
         $this->post(route('login.store'), [
             'email' => $user->email,
             'password' => 'password',
-        ])->assertRedirect(route('login.totp.setup'));
+        ])->assertSessionHasNoErrors()
+            ->assertRedirect(route('organizations.index'));
+
+        $this->assertAuthenticatedAs($user);
     }
 }

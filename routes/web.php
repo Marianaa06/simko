@@ -17,6 +17,7 @@ use App\Http\Controllers\Anggota\NotifikasiController;
 use App\Http\Controllers\Anggota\PengajuanDanaController;
 use App\Http\Controllers\Anggota\PengaturanController;
 use App\Http\Controllers\Anggota\RiwayatPengajuanController;
+use App\Http\Controllers\Auth\AccountSecurityController;
 use App\Http\Controllers\Auth\LoginTotpController;
 use App\Http\Controllers\Bendahara\BudgetRequestController as BendaharaBudgetRequestController;
 use App\Http\Controllers\Bendahara\DashboardController as BendaharaDashboardController;
@@ -80,6 +81,24 @@ Route::post('/logout/idle', function (Request $request) {
         'Sesi berakhir karena tidak ada aktivitas. Silakan login kembali.'
     );
 })->middleware('auth')->name('logout.idle');
+
+// Keamanan akun (2FA) untuk semua peran
+Route::middleware('auth')
+    ->prefix('keamanan')
+    ->name('security.')
+    ->group(function () {
+        Route::get('/', [AccountSecurityController::class, 'index'])
+            ->name('index');
+
+        Route::post('/dua-faktor', [AccountSecurityController::class, 'enable'])
+            ->name('two-factor.enable');
+
+        Route::post('/dua-faktor/konfirmasi', [AccountSecurityController::class, 'confirm'])
+            ->name('two-factor.confirm');
+
+        Route::post('/dua-faktor/nonaktifkan', [AccountSecurityController::class, 'disable'])
+            ->name('two-factor.disable');
+    });
 
 // Dashboard umum bawaan Laravel
 Route::middleware(['auth'])->group(function () {

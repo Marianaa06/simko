@@ -257,6 +257,11 @@
                 <i class="fas fa-clipboard-list"></i> <span class="label">Log Aktivitas</span>
             </a>
 
+            <a href="{{ route('security.index') }}"
+                class="{{ request()->routeIs('security.*') ? 'active' : '' }}">
+                <i class="fas fa-shield-halved"></i> <span class="label">Keamanan Akun</span>
+            </a>
+
             <a href="{{ route('admin.settings.index') }}"
                 class="{{ request()->routeIs('admin.settings.*') ? 'active' : '' }}">
                 <i class="fas fa-gear"></i> <span class="label">Pengaturan</span>

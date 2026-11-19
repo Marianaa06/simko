@@ -607,6 +607,18 @@
                     Pengaturan
                 </div>
 
+                <!-- Keamanan Akun -->
+                <a href="{{ route('security.index') }}"
+                    class="{{ request()->routeIs('security.*') ? 'active' : '' }}">
+
+                    <span class="menu-icon"><i class="fas fa-shield-halved"></i></span>
+
+                    <span class="menu-label">
+                        Keamanan Akun
+                    </span>
+
+                </a>
+
                 <!-- Pengaturan Organisasi -->
                 <a href="{{ route('ketua.pengaturan-organisasi') }}"
                     class="{{ request()->routeIs('ketua.settings.*') ? 'active' : '' }}">

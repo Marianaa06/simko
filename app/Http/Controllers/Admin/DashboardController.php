@@ -16,9 +16,22 @@ class DashboardController extends Controller
     {
         $user = Auth::user();
 
-        $organization = $this->isSystemAdmin()
-            ? $this->activeOrganization()
-            : $this->requireActiveOrganization();
+        $organization = $this->activeOrganization();
+
+        if (! $organization && $this->isSystemAdmin()) {
+            $organization = Organization::where('is_active', true)
+                ->orderBy('name')
+                ->first();
+
+            if ($organization) {
+                session([
+                    'active_organization_id' => $organization->id,
+                    'active_organization_name' => $organization->name,
+                ]);
+            }
+        } elseif (! $organization) {
+            $organization = $this->requireActiveOrganization();
+        }
 
         $totalOrganizations = $this->isSystemAdmin()
             ? Organization::where('is_active', true)->count()

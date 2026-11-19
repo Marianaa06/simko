@@ -42,8 +42,8 @@ class AccountController extends Controller
                     $query->whereNull('locked_until')
                         ->orWhere('locked_until', '<=', now());
                 }),
-            'two_factor_enabled' => $query->whereNotNull('two_factor_secret'),
-            'two_factor_disabled' => $query->whereNull('two_factor_secret'),
+            'two_factor_enabled' => $query->whereNotNull('two_factor_confirmed_at'),
+            'two_factor_disabled' => $query->whereNull('two_factor_confirmed_at'),
             'super_admin' => $query->where('is_super_admin', true),
             'system_admin' => $query->where('is_system_admin', true),
             'regular' => $query->where('is_system_admin', false),
@@ -56,7 +56,7 @@ class AccountController extends Controller
             'total' => User::count(),
             'blocked' => User::where('is_blocked', true)->count(),
             'locked' => User::where('locked_until', '>', now())->count(),
-            'two_factor_enabled' => User::whereNotNull('two_factor_secret')->count(),
+            'two_factor_enabled' => User::whereNotNull('two_factor_confirmed_at')->count(),
         ];
 
         $organization = $this->activeOrganization();
