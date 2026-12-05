@@ -7,31 +7,66 @@ use App\Actions\Fortify\AttemptPasswordAuthentication;
 use App\Actions\Fortify\CreateNewUser;
 /* @end-chisel-registration */
 use App\Actions\Fortify\ResetUserPassword;
+use App\Http\Responses\FailedPasswordResetLinkResponse;
+use App\Http\Responses\SuccessfulPasswordResetLinkResponse;
 use Illuminate\Cache\RateLimiting\Limit;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Support\ServiceProvider;
 use Illuminate\Support\Str;
 use Laravel\Fortify\Actions\PrepareAuthenticatedSession;
+use Laravel\Fortify\Contracts\FailedPasswordResetLinkRequestResponse;
+use Laravel\Fortify\Contracts\FailedPasswordResetResponse;
+use Laravel\Fortify\Contracts\LoginResponse;
+use Laravel\Fortify\Contracts\PasswordResetResponse;
+use Laravel\Fortify\Contracts\RegisterResponse;
+use Laravel\Fortify\Contracts\SuccessfulPasswordResetLinkRequestResponse;
 use Laravel\Fortify\Fortify;
+use Laravel\Fortify\Http\Controllers\PasswordResetLinkController;
 
 class FortifyServiceProvider extends ServiceProvider
 {
     /**
      * Register any application services.
      */
-public function register(): void
-{
-    $this->app->singleton(
-        \Laravel\Fortify\Contracts\RegisterResponse::class,
-        \App\Http\Responses\RegisterResponse::class
-    );
+    public function register(): void
+    {
+        $this->app->singleton(
+            RegisterResponse::class,
+            \App\Http\Responses\RegisterResponse::class
+        );
 
-    $this->app->singleton(
-        \Laravel\Fortify\Contracts\LoginResponse::class,
-        \App\Http\Responses\LoginResponse::class
-    );
-}
+        $this->app->singleton(
+            LoginResponse::class,
+            \App\Http\Responses\LoginResponse::class
+        );
+
+        $this->app->bind(
+            PasswordResetLinkController::class,
+            \App\Http\Controllers\Auth\PasswordResetLinkController::class
+        );
+
+        $this->app->bind(
+            SuccessfulPasswordResetLinkRequestResponse::class,
+            SuccessfulPasswordResetLinkResponse::class
+        );
+
+        $this->app->bind(
+            FailedPasswordResetLinkRequestResponse::class,
+            FailedPasswordResetLinkResponse::class
+        );
+
+        $this->app->bind(
+            PasswordResetResponse::class,
+            \App\Http\Responses\PasswordResetResponse::class
+        );
+
+        $this->app->bind(
+            FailedPasswordResetResponse::class,
+            \App\Http\Responses\FailedPasswordResetResponse::class
+        );
+    }
+
     /**
      * Bootstrap any application services.
      */
@@ -67,9 +102,6 @@ public function register(): void
         /* @chisel-email-verification */
         Fortify::verifyEmailView(fn () => view('pages::auth.verify-email'));
         /* @end-chisel-email-verification */
-        /* @chisel-2fa */
-        Fortify::twoFactorChallengeView(fn () => view('pages::auth.two-factor-challenge'));
-        /* @end-chisel-2fa */
         /* @chisel-password-confirmation */
         Fortify::confirmPasswordView(fn () => view('pages::auth.confirm-password'));
         /* @end-chisel-password-confirmation */
@@ -85,18 +117,20 @@ public function register(): void
      */
     private function configureRateLimiting(): void
     {
-        RateLimiter::for('two-factor', function (Request $request) {
-            return Limit::perMinute(5)->by($request->session()->get('login.id'));
-        });
-
         RateLimiter::for('login', function (Request $request) {
             $throttleKey = Str::transliterate(Str::lower($request->input(Fortify::username())).'|'.$request->ip());
 
             return Limit::perMinute(5)->by($throttleKey);
         });
 
-        RateLimiter::for('totp', function (Request $request) {
-            $token = (string) $request->session()->get('login.totp_token', '');
+        RateLimiter::for('otp-send', function (Request $request) {
+            $email = Str::lower(trim((string) $request->input('email', '')));
+
+            return Limit::perMinute(5)->by($email.'|'.$request->ip());
+        });
+
+        RateLimiter::for('otp-verify', function (Request $request) {
+            $token = (string) $request->session()->get('login.otp_token', '');
 
             return Limit::perMinute(10)->by(
                 ($token !== '' ? $token : $request->ip()).'|'.$request->ip(),

@@ -126,4 +126,19 @@ class DivisionController extends Controller
             ->route('admin.divisions.index')
             ->with('success', 'Divisi berhasil dinonaktifkan.');
     }
+
+    public function activate(Division $division): RedirectResponse
+    {
+        $this->ensureRecordAccess($division);
+
+        if ($division->is_active) {
+            return back()->with('success', 'Divisi sudah aktif.');
+        }
+
+        $division->update(['is_active' => true]);
+
+        return redirect()
+            ->route('admin.divisions.index')
+            ->with('success', 'Divisi berhasil diaktifkan kembali.');
+    }
 }

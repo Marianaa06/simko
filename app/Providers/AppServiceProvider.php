@@ -4,8 +4,12 @@ namespace App\Providers;
 
 use App\Models\User;
 use App\Services\LoginSecurityService;
+use App\Services\LoginSessionService;
 use Carbon\CarbonImmutable;
 use Illuminate\Auth\Events\Login;
+use Illuminate\Auth\Events\Logout;
+use Illuminate\Auth\Notifications\ResetPassword;
+use Illuminate\Notifications\Messages\MailMessage;
 use Illuminate\Support\Facades\Date;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Event;
@@ -38,9 +42,31 @@ class AppServiceProvider extends ServiceProvider
             }
         });
 
+        Event::listen(Logout::class, function (Logout $event): void {
+            if ($event->user instanceof User) {
+                app(LoginSessionService::class)->endSessionFor($event->user, request());
+            }
+        });
+
         Passkeys::authorizeLoginUsing(
             fn ($request, $user) => ! ($user instanceof User && $user->isBlocked())
         );
+
+        ResetPassword::toMailUsing(function (User $notifiable, string $token): MailMessage {
+            $url = url(route('password.reset', [
+                'token' => $token,
+                'email' => $notifiable->getEmailForPasswordReset(),
+            ], false));
+
+            return (new MailMessage)
+                ->subject('Atur Ulang Password SIMKO')
+                ->greeting('Halo '.$notifiable->name.',')
+                ->line('Kami menerima permintaan untuk mengatur ulang password akun SIMKO Anda.')
+                ->action('Atur Ulang Password', $url)
+                ->line('Tautan ini berlaku selama 60 menit.')
+                ->line('Jika Anda tidak meminta pengaturan ulang password, abaikan email ini. Password Anda tidak akan berubah.')
+                ->salutation('Salam, Tim SIMKO');
+        });
     }
 
     /**

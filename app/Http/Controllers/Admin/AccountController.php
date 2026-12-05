@@ -4,14 +4,12 @@ namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Admin\Concerns\InteractsWithActiveOrganization;
 use App\Http\Controllers\Controller;
-use App\Models\LoginTotpChallenge;
 use App\Models\User;
 use App\Services\AuditLogService;
 use App\Services\LoginSecurityService;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\View\View;
-use Laravel\Fortify\Actions\DisableTwoFactorAuthentication;
 
 class AccountController extends Controller
 {
@@ -42,8 +40,6 @@ class AccountController extends Controller
                     $query->whereNull('locked_until')
                         ->orWhere('locked_until', '<=', now());
                 }),
-            'two_factor_enabled' => $query->whereNotNull('two_factor_confirmed_at'),
-            'two_factor_disabled' => $query->whereNull('two_factor_confirmed_at'),
             'super_admin' => $query->where('is_super_admin', true),
             'system_admin' => $query->where('is_system_admin', true),
             'regular' => $query->where('is_system_admin', false),
@@ -56,7 +52,6 @@ class AccountController extends Controller
             'total' => User::count(),
             'blocked' => User::where('is_blocked', true)->count(),
             'locked' => User::where('locked_until', '>', now())->count(),
-            'two_factor_enabled' => User::whereNotNull('two_factor_confirmed_at')->count(),
         ];
 
         $organization = $this->activeOrganization();
@@ -106,29 +101,6 @@ class AccountController extends Controller
         );
 
         return back()->with('success', 'Kunci login akun '.$user->name.' berhasil direset.');
-    }
-
-    public function disableTwoFactor(User $user): RedirectResponse
-    {
-        if ($user->id === auth()->id()) {
-            return back()->with('error', 'Kamu tidak dapat menonaktifkan 2FA akun sendiri dari halaman ini.');
-        }
-
-        app(DisableTwoFactorAuthentication::class)($user);
-
-        LoginTotpChallenge::query()
-            ->where('user_id', $user->id)
-            ->whereNull('consumed_at')
-            ->update(['consumed_at' => now()]);
-
-        app(AuditLogService::class)->record(
-            action: 'DISABLE_TWO_FACTOR',
-            module: 'Keamanan',
-            description: 'Menonaktifkan 2FA akun '.$user->name.'.',
-            userId: (int) auth()->id(),
-        );
-
-        return back()->with('success', '2FA akun '.$user->name.' berhasil dinonaktifkan.');
     }
 
     public function updateSystemRole(Request $request, User $user): RedirectResponse

@@ -351,6 +351,7 @@
     @stack('scripts')
 
     @include('partials.idle-timeout')
+    @include('partials.login-session-notifications')
 
 </body>
 

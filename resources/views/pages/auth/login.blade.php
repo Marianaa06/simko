@@ -225,10 +225,61 @@
 
         .field input::placeholder { color: #aab4c3; }
 
+        .password-wrap { position: relative; }
+
+        .password-wrap input { padding-right: 52px; }
+
+        .toggle-password {
+            position: absolute;
+            top: 50%;
+            right: 6px;
+            transform: translateY(-50%);
+            width: 42px;
+            height: 42px;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            border: 0;
+            border-radius: 8px;
+            background: transparent;
+            color: #7a879a;
+            cursor: pointer;
+            transition: .2s;
+        }
+
+        .toggle-password:hover {
+            color: #2455a6;
+            background: #eef4ff;
+        }
+
+        .toggle-password:focus-visible {
+            outline: 2px solid #2455a6;
+            outline-offset: 1px;
+        }
+
+        .toggle-password svg { width: 20px; height: 20px; }
+
+        .toggle-password .icon-eye-off { display: none; }
+
+        .toggle-password[aria-pressed="true"] .icon-eye { display: none; }
+
+        .toggle-password[aria-pressed="true"] .icon-eye-off { display: block; }
+
         .error {
             font-size: 12px;
             color: #dc2626;
             margin-top: 6px;
+        }
+
+        .session-status {
+            margin-bottom: 18px;
+            padding: 12px 14px;
+            border: 1px solid #b9ecc9;
+            border-radius: 10px;
+            background: #ecfdf3;
+            color: #166534;
+            font-size: 12.5px;
+            line-height: 1.6;
         }
 
         .info {
@@ -289,6 +340,60 @@
             color: #8793a5;
             font-size: 13px;
         }
+
+        .legal-consent {
+            margin: 16px 0 4px;
+            padding: 12px 14px;
+            border: 1px solid #dce2eb;
+            border-radius: 10px;
+            background: #fbfcfe;
+            font-size: 12.5px;
+            line-height: 1.6;
+            color: #56657a;
+        }
+
+        .consent-row {
+            display: flex;
+            align-items: flex-start;
+            gap: 9px;
+        }
+
+        .consent-row + .consent-row { margin-top: 8px; }
+
+        .consent-row input[type="checkbox"] {
+            width: 16px;
+            height: 16px;
+            margin: 3px 0 0;
+            flex: 0 0 auto;
+            accent-color: #173b82;
+            cursor: pointer;
+        }
+
+        .consent-row label { cursor: pointer; }
+
+        .legal-consent a {
+            color: #2455a6;
+            font-weight: 700;
+            text-decoration: none;
+        }
+
+        .legal-links {
+            margin-top: 18px;
+            display: flex;
+            justify-content: center;
+            flex-wrap: wrap;
+            gap: 6px 12px;
+            font-size: 11.5px;
+            color: #a3adbb;
+        }
+
+        .legal-links a {
+            color: #68768a;
+            font-weight: 600;
+            text-decoration: none;
+        }
+
+        .legal-links a:hover { color: #2455a6; }
 
         .back {
             display: block;
@@ -402,10 +507,11 @@
                 ke sistem manajemen keuangan organisasi.
             </p>
 
-            <x-auth-session-status
-                class="text-center"
-                :status="session('status')"
-            />
+            @if (session('status'))
+                <div class="session-status" role="status">
+                    {{ session('status') }}
+                </div>
+            @endif
 
             <x-passkey-verify />
 
@@ -431,21 +537,43 @@
 
                 <div class="field">
                     <label for="password">Password</label>
-                    <input
-                        id="password"
-                        type="password"
-                        name="password"
-                        placeholder="Masukkan password"
-                        required
-                        autocomplete="current-password"
-                    >
+                    <div class="password-wrap">
+                        <input
+                            id="password"
+                            type="password"
+                            name="password"
+                            placeholder="Masukkan password"
+                            required
+                            autocomplete="current-password"
+                        >
+                        <button
+                            type="button"
+                            class="toggle-password"
+                            data-password-toggle
+                            aria-controls="password"
+                            aria-label="Tampilkan password"
+                            aria-pressed="false"
+                        >
+                            <svg class="icon-eye" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                                <path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7-10-7-10-7Z"/>
+                                <circle cx="12" cy="12" r="3"/>
+                            </svg>
+                            <svg class="icon-eye-off" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                                <path d="m3 3 18 18"/>
+                                <path d="M10.6 10.6a2 2 0 0 0 2.8 2.8"/>
+                                <path d="M9.9 4.2A10.4 10.4 0 0 1 12 4c6.5 0 10 8 10 8a17.6 17.6 0 0 1-3.2 4.1"/>
+                                <path d="M6.6 6.6C3.6 8.4 2 12 2 12s3.5 8 10 8a9.7 9.7 0 0 0 5.4-1.6"/>
+                            </svg>
+                        </button>
+                    </div>
                     @error('password')
                         <div class="error">{{ $message }}</div>
                     @enderror
                 </div>
 
                 <div class="info">
-                    Semua akun wajib menggunakan autentikasi dua faktor (authenticator).
+                    Super Admin dan Admin wajib menggunakan autentikasi dua faktor (authenticator).
+                    Pengguna lain dapat mengaktifkannya di menu Keamanan Akun.
                 </div>
 
                 <div class="options">
@@ -459,6 +587,46 @@
                 <button type="submit" class="submit">
                     MASUK KE SIMKO &nbsp; →
                 </button>
+
+                <div class="legal-consent">
+                    <div class="consent-row">
+                        <input
+                            id="accepted_tos"
+                            type="checkbox"
+                            name="accepted_tos"
+                            value="1"
+                            {{ old('accepted_tos') ? 'checked' : '' }}
+                            required
+                        >
+                        <label for="accepted_tos">
+                            Saya telah membaca dan menyetujui
+                            <a href="{{ route('legal.terms-of-service') }}" target="_blank" rel="noopener">Syarat Layanan</a>.
+                        </label>
+                    </div>
+
+                    <div class="consent-row">
+                        <input
+                            id="accepted_tc"
+                            type="checkbox"
+                            name="accepted_tc"
+                            value="1"
+                            {{ old('accepted_tc') ? 'checked' : '' }}
+                            required
+                        >
+                        <label for="accepted_tc">
+                            Saya telah membaca dan menyetujui
+                            <a href="{{ route('legal.terms-and-conditions') }}" target="_blank" rel="noopener">Syarat &amp; Ketentuan</a>.
+                        </label>
+                    </div>
+
+                    @error('accepted_tos')
+                        <div class="error">{{ $message }}</div>
+                    @enderror
+
+                    @error('accepted_tc')
+                        <div class="error">{{ $message }}</div>
+                    @enderror
+                </div>
             </form>
 
             <div class="register">
@@ -466,10 +634,36 @@
                 <a href="{{ route('register') }}">Daftar sekarang</a>
             </div>
 
+            <div class="legal-links">
+                <a href="{{ route('legal.terms-of-service') }}">Syarat Layanan</a>
+                <span>&middot;</span>
+                <a href="{{ route('legal.terms-and-conditions') }}">Syarat &amp; Ketentuan</a>
+                <span>&middot;</span>
+                <a href="{{ route('legal.privacy-policy') }}">Kebijakan Privasi</a>
+            </div>
+
             <a href="/" class="back">← Kembali ke halaman utama</a>
         </div>
     </main>
 
 </div>
+
+<script>
+    document.querySelectorAll('[data-password-toggle]').forEach(function (button) {
+        button.addEventListener('click', function () {
+            var input = document.getElementById(button.getAttribute('aria-controls'));
+
+            if (! input) {
+                return;
+            }
+
+            var show = input.type === 'password';
+
+            input.type = show ? 'text' : 'password';
+            button.setAttribute('aria-pressed', show ? 'true' : 'false');
+            button.setAttribute('aria-label', show ? 'Sembunyikan password' : 'Tampilkan password');
+        });
+    });
+</script>
 </body>
 </html>

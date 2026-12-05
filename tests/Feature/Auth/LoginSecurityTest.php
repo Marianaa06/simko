@@ -16,11 +16,30 @@ class LoginSecurityTest extends TestCase
         $user = User::factory()->blocked()->create();
 
         $this->post(route('login.store'), [
+            'accepted_tos' => '1',
+            'accepted_tc' => '1',
             'email' => $user->email,
             'password' => 'password',
         ])->assertSessionHasErrorsIn('email');
 
         $this->assertGuest();
+    }
+
+    public function test_blocked_message_mentions_admin_or_super_admin(): void
+    {
+        $user = User::factory()->blocked()->create();
+
+        $this->post(route('login.store'), [
+            'accepted_tos' => '1',
+            'accepted_tc' => '1',
+            'email' => $user->email,
+            'password' => 'password',
+        ])->assertSessionHasErrorsIn('email');
+
+        $this->assertStringContainsString(
+            'Admin atau Super Admin',
+            session('errors')->first('email')
+        );
     }
 
     public function test_locked_users_cannot_authenticate(): void
@@ -30,6 +49,8 @@ class LoginSecurityTest extends TestCase
         ]);
 
         $this->post(route('login.store'), [
+            'accepted_tos' => '1',
+            'accepted_tc' => '1',
             'email' => $user->email,
             'password' => 'password',
         ])->assertSessionHasErrorsIn('email');
@@ -43,7 +64,7 @@ class LoginSecurityTest extends TestCase
 
         $service = app(LoginSecurityService::class);
 
-        for ($i = 0; $i < 5; $i++) {
+        for ($i = 0; $i < 3; $i++) {
             $service->registerFailure($user);
         }
 
@@ -53,26 +74,92 @@ class LoginSecurityTest extends TestCase
         $this->assertTrue($user->isLocked());
     }
 
-    public function test_repeated_lockouts_block_the_account(): void
+    public function test_third_failed_attempt_returns_lock_message_immediately(): void
     {
-        config([
-            'security.max_failed_attempts' => 2,
-            'security.block_after_lockouts' => 2,
-        ]);
-
         $user = User::factory()->create();
 
-        $service = app(LoginSecurityService::class);
+        $response = null;
 
-        for ($i = 0; $i < 4; $i++) {
-            $service->registerFailure($user);
+        for ($i = 0; $i < 3; $i++) {
+            $response = $this->post(route('login.store'), [
+                'accepted_tos' => '1',
+                'accepted_tc' => '1',
+                'email' => $user->email,
+                'password' => 'password-yang-salah',
+            ]);
         }
+
+        $response->assertSessionHasErrorsIn('email');
+
+        $this->assertStringContainsString(
+            'dikunci sementara',
+            session('errors')->first('email')
+        );
+        $this->assertTrue($user->fresh()->isLocked());
+    }
+
+    public function test_attempts_during_lockout_do_not_increase_the_counter(): void
+    {
+        $user = User::factory()->create([
+            'failed_login_attempts' => 0,
+            'lockout_count' => 1,
+            'locked_until' => now()->addMinutes(2),
+        ]);
+
+        $this->post(route('login.store'), [
+            'accepted_tos' => '1',
+            'accepted_tc' => '1',
+            'email' => $user->email,
+            'password' => 'password-yang-salah',
+        ])->assertSessionHasErrorsIn('email');
+
+        $user->refresh();
+
+        $this->assertSame(0, $user->failed_login_attempts);
+        $this->assertSame(1, $user->lockout_count);
+        $this->assertTrue($user->isLocked());
+    }
+
+    public function test_second_lockout_blocks_the_account_and_returns_block_message(): void
+    {
+        $user = User::factory()->create();
+
+        for ($i = 0; $i < 3; $i++) {
+            $this->post(route('login.store'), [
+                'accepted_tos' => '1',
+                'accepted_tc' => '1',
+                'email' => $user->email,
+                'password' => 'password-yang-salah',
+            ])->assertSessionHasErrorsIn('email');
+        }
+
+        $this->assertTrue($user->fresh()->isLocked());
+
+        // Lewati masa kunci 3 menit sekaligus jendela rate limiter login.
+        $this->travel(4)->minutes();
+
+        $response = null;
+
+        for ($i = 0; $i < 3; $i++) {
+            $response = $this->post(route('login.store'), [
+                'accepted_tos' => '1',
+                'accepted_tc' => '1',
+                'email' => $user->email,
+                'password' => 'password-yang-salah',
+            ]);
+        }
+
+        $response->assertSessionHasErrorsIn('email');
 
         $user->refresh();
 
         $this->assertTrue($user->isBlocked());
         $this->assertSame(2, $user->lockout_count);
         $this->assertNotNull($user->blocked_at);
+        $this->assertStringContainsString(
+            'Admin atau Super Admin',
+            session('errors')->first('email')
+        );
     }
 
     public function test_successful_login_resets_failed_attempts(): void
@@ -98,11 +185,7 @@ class LoginSecurityTest extends TestCase
             'locked_until' => now()->subMinute(),
         ]);
 
-        $this->post(route('login.store'), [
-            'email' => $user->email,
-            'password' => 'password',
-        ])->assertSessionHasNoErrors()
-            ->assertRedirect(route('organizations.index'));
+        $this->loginWithOtp($user);
 
         $this->assertAuthenticatedAs($user);
     }

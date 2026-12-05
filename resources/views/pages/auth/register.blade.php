@@ -211,6 +211,46 @@
             color: #aab4c3;
         }
 
+        .password-wrap { position: relative; }
+
+        .password-wrap input { padding-right: 52px; }
+
+        .toggle-password {
+            position: absolute;
+            top: 50%;
+            right: 6px;
+            transform: translateY(-50%);
+            width: 40px;
+            height: 40px;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            border: 0;
+            border-radius: 8px;
+            background: transparent;
+            color: #7a879a;
+            cursor: pointer;
+            transition: .2s;
+        }
+
+        .toggle-password:hover {
+            color: #2455a6;
+            background: #eef4ff;
+        }
+
+        .toggle-password:focus-visible {
+            outline: 2px solid #2455a6;
+            outline-offset: 1px;
+        }
+
+        .toggle-password svg { width: 20px; height: 20px; }
+
+        .toggle-password .icon-eye-off { display: none; }
+
+        .toggle-password[aria-pressed="true"] .icon-eye { display: none; }
+
+        .toggle-password[aria-pressed="true"] .icon-eye-off { display: block; }
+
         .field-error {
             font-size: 12px;
             color: #dc2626;
@@ -237,6 +277,45 @@
             transform: translateY(-2px);
         }
 
+        .consent {
+            display: flex;
+            align-items: flex-start;
+            gap: 10px;
+            margin: 20px 0 6px;
+            padding: 13px 14px;
+            border: 1px solid #dce2eb;
+            border-radius: 10px;
+            background: #fbfcfe;
+        }
+
+        .consent input[type="checkbox"] {
+            width: 18px;
+            height: 18px;
+            margin: 2px 0 0;
+            flex: 0 0 auto;
+            accent-color: #173b82;
+            cursor: pointer;
+        }
+
+        .consent label {
+            font-size: 12.5px;
+            line-height: 1.65;
+            color: #56657a;
+            cursor: pointer;
+        }
+
+        .consent a {
+            color: #2455a6;
+            font-weight: 700;
+            text-decoration: none;
+        }
+
+        .consent-error {
+            margin: 0 0 10px;
+            font-size: 12px;
+            color: #dc2626;
+        }
+
         .login-link {
             text-align: center;
             margin-top: 25px;
@@ -249,6 +328,24 @@
             font-weight: 700;
             text-decoration: none;
         }
+
+        .legal-links {
+            margin-top: 16px;
+            display: flex;
+            justify-content: center;
+            flex-wrap: wrap;
+            gap: 6px 12px;
+            font-size: 11.5px;
+            color: #a3adbb;
+        }
+
+        .legal-links a {
+            color: #68768a;
+            font-weight: 600;
+            text-decoration: none;
+        }
+
+        .legal-links a:hover { color: #2455a6; }
 
         .back-home {
             display: block;
@@ -437,14 +534,35 @@
 
                 <div class="field">
                     <label for="password">Password</label>
-                    <input
-                        id="password"
-                        type="password"
-                        name="password"
-                        placeholder="Buat password"
-                        required
-                        autocomplete="new-password"
-                    >
+                    <div class="password-wrap">
+                        <input
+                            id="password"
+                            type="password"
+                            name="password"
+                            placeholder="Buat password"
+                            required
+                            autocomplete="new-password"
+                        >
+                        <button
+                            type="button"
+                            class="toggle-password"
+                            data-password-toggle
+                            aria-controls="password"
+                            aria-label="Tampilkan password"
+                            aria-pressed="false"
+                        >
+                            <svg class="icon-eye" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                                <path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7-10-7-10-7Z"/>
+                                <circle cx="12" cy="12" r="3"/>
+                            </svg>
+                            <svg class="icon-eye-off" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                                <path d="m3 3 18 18"/>
+                                <path d="M10.6 10.6a2 2 0 0 0 2.8 2.8"/>
+                                <path d="M9.9 4.2A10.4 10.4 0 0 1 12 4c6.5 0 10 8 10 8a17.6 17.6 0 0 1-3.2 4.1"/>
+                                <path d="M6.6 6.6C3.6 8.4 2 12 2 12s3.5 8 10 8a9.7 9.7 0 0 0 5.4-1.6"/>
+                            </svg>
+                        </button>
+                    </div>
 
                     @error('password')
                         <div class="field-error">{{ $message }}</div>
@@ -455,15 +573,57 @@
                     <label for="password_confirmation">
                         Konfirmasi Password
                     </label>
-                    <input
-                        id="password_confirmation"
-                        type="password"
-                        name="password_confirmation"
-                        placeholder="Ulangi password"
-                        required
-                        autocomplete="new-password"
-                    >
+                    <div class="password-wrap">
+                        <input
+                            id="password_confirmation"
+                            type="password"
+                            name="password_confirmation"
+                            placeholder="Ulangi password"
+                            required
+                            autocomplete="new-password"
+                        >
+                        <button
+                            type="button"
+                            class="toggle-password"
+                            data-password-toggle
+                            aria-controls="password_confirmation"
+                            aria-label="Tampilkan konfirmasi password"
+                            aria-pressed="false"
+                        >
+                            <svg class="icon-eye" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                                <path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7-10-7-10-7Z"/>
+                                <circle cx="12" cy="12" r="3"/>
+                            </svg>
+                            <svg class="icon-eye-off" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                                <path d="m3 3 18 18"/>
+                                <path d="M10.6 10.6a2 2 0 0 0 2.8 2.8"/>
+                                <path d="M9.9 4.2A10.4 10.4 0 0 1 12 4c6.5 0 10 8 10 8a17.6 17.6 0 0 1-3.2 4.1"/>
+                                <path d="M6.6 6.6C3.6 8.4 2 12 2 12s3.5 8 10 8a9.7 9.7 0 0 0 5.4-1.6"/>
+                            </svg>
+                        </button>
+                    </div>
                 </div>
+
+                <div class="consent">
+                    <input
+                        id="accepted_terms"
+                        type="checkbox"
+                        name="accepted_terms"
+                        value="1"
+                        {{ old('accepted_terms') ? 'checked' : '' }}
+                        required
+                    >
+                    <label for="accepted_terms">
+                        Saya telah membaca dan menyetujui
+                        <a href="{{ route('legal.terms-of-service') }}" target="_blank" rel="noopener">Syarat Layanan</a>,
+                        <a href="{{ route('legal.terms-and-conditions') }}" target="_blank" rel="noopener">Syarat &amp; Ketentuan</a>, dan
+                        <a href="{{ route('legal.privacy-policy') }}" target="_blank" rel="noopener">Kebijakan Privasi</a>.
+                    </label>
+                </div>
+
+                @error('accepted_terms')
+                    <p class="consent-error">{{ $message }}</p>
+                @enderror
 
                 <button type="submit" class="register-button">
                     BUAT AKUN SIMKO &nbsp; →
@@ -476,6 +636,14 @@
                 <a href="{{ route('login') }}">Login sekarang</a>
             </div>
 
+            <div class="legal-links">
+                <a href="{{ route('legal.terms-of-service') }}">Syarat Layanan</a>
+                <span>&middot;</span>
+                <a href="{{ route('legal.terms-and-conditions') }}">Syarat &amp; Ketentuan</a>
+                <span>&middot;</span>
+                <a href="{{ route('legal.privacy-policy') }}">Kebijakan Privasi</a>
+            </div>
+
             <a href="/" class="back-home">
                 ← Kembali ke halaman utama
             </a>
@@ -485,6 +653,29 @@
     </main>
 
 </div>
+
+<script>
+    document.querySelectorAll('[data-password-toggle]').forEach(function (button) {
+        button.addEventListener('click', function () {
+            var input = document.getElementById(button.getAttribute('aria-controls'));
+
+            if (! input) {
+                return;
+            }
+
+            var show = input.type === 'password';
+
+            input.type = show ? 'text' : 'password';
+            button.setAttribute('aria-pressed', show ? 'true' : 'false');
+            button.setAttribute(
+                'aria-label',
+                show
+                    ? (input.id === 'password_confirmation' ? 'Sembunyikan konfirmasi password' : 'Sembunyikan password')
+                    : (input.id === 'password_confirmation' ? 'Tampilkan konfirmasi password' : 'Tampilkan password')
+            );
+        });
+    });
+</script>
 
 </body>
 </html>

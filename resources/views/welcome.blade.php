@@ -176,6 +176,22 @@
             font-size: 13px;
         }
 
+        .footer-links {
+            display: flex;
+            justify-content: center;
+            flex-wrap: wrap;
+            gap: 8px 18px;
+            margin-top: 10px;
+        }
+
+        .footer-links a {
+            color: #64748b;
+            font-weight: 600;
+            text-decoration: none;
+        }
+
+        .footer-links a:hover { color: #2455a6; }
+
         @media (max-width: 800px) {
             .hero {
                 grid-template-columns: 1fr;
@@ -266,6 +282,11 @@
 
     <footer>
         © 2026 SIMKO — Sistem Informasi Manajemen Keuangan Organisasi
+        <div class="footer-links">
+            <a href="{{ route('legal.terms-of-service') }}">Syarat Layanan</a>
+            <a href="{{ route('legal.terms-and-conditions') }}">Syarat &amp; Ketentuan</a>
+            <a href="{{ route('legal.privacy-policy') }}">Kebijakan Privasi</a>
+        </div>
     </footer>
 </body>
 </html>

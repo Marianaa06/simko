@@ -17,14 +17,6 @@ class SecurityTest extends TestCase
     {
         parent::setUp();
 
-        /* @chisel-2fa */
-        $this->skipUnlessFortifyHas(Features::twoFactorAuthentication());
-
-        Features::twoFactorAuthentication([
-            'confirm' => true,
-            'confirmPassword' => true,
-        ]);
-        /* @end-chisel-2fa */
         /* @chisel-passkeys */
         Features::passkeys([
             'confirmPassword' => true,
@@ -48,10 +40,6 @@ class SecurityTest extends TestCase
         $response->assertSee('Passkeys');
         $response->assertSee('No passkeys yet');
         /* @end-chisel-passkeys */
-        /* @chisel-2fa */
-        $response->assertSee('Two-factor authentication');
-        $response->assertSee('Enable 2FA');
-        /* @end-chisel-2fa */
     }
 
     /* @chisel-password-confirmation */
@@ -83,28 +71,6 @@ class SecurityTest extends TestCase
             ->assertDontSee('Add a passkey to sign in without a password')
             ->assertDontSee('Two-factor authentication');
     }
-
-    /* @chisel-2fa */
-    public function test_two_factor_authentication_is_not_disabled_when_confirmation_abandoned_between_requests(): void
-    {
-        $user = User::factory()->create();
-
-        $user->forceFill([
-            'two_factor_secret' => encrypt('test-secret'),
-            'two_factor_recovery_codes' => encrypt(json_encode(['code1', 'code2'])),
-            'two_factor_confirmed_at' => null,
-        ])->save();
-
-        $this->actingAs($user);
-
-        $component = Livewire::test('pages::settings.security');
-
-        $component->assertSet('twoFactorEnabled', false);
-
-        $this->assertNotNull($user->fresh()->two_factor_secret);
-        $this->assertNotNull($user->fresh()->two_factor_recovery_codes);
-    }
-    /* @end-chisel-2fa */
 
     public function test_password_can_be_updated(): void
     {

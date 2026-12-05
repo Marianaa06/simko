@@ -113,4 +113,18 @@ class BudgetPeriodController extends Controller
         return redirect()->route('admin.budget-periods.index')
             ->with('success', 'Periode anggaran berhasil dinonaktifkan.');
     }
+
+    public function activate(BudgetPeriod $budgetPeriod): RedirectResponse
+    {
+        $this->ensureRecordAccess($budgetPeriod);
+
+        if ($budgetPeriod->is_active) {
+            return back()->with('success', 'Periode anggaran sudah aktif.');
+        }
+
+        $budgetPeriod->update(['is_active' => true]);
+
+        return redirect()->route('admin.budget-periods.index')
+            ->with('success', 'Periode anggaran berhasil diaktifkan kembali.');
+    }
 }

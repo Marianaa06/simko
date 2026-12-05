@@ -87,6 +87,16 @@
         background: #fee2e2;
         color: #b91c1c;
     }
+    .btn-activate {
+        background: #dcfce7;
+        color: #166534;
+        border: none;
+        border-radius: 6px;
+        padding: 7px 10px;
+        cursor: pointer;
+        font-size: 12px;
+        display: inline-block;
+    }
     .success-message {
         background: #dcfce7;
         color: #166534;
@@ -162,6 +172,17 @@
                                     @method('DELETE')
                                     <button type="submit" class="btn-delete">
                                         Nonaktifkan
+                                    </button>
+                                </form>
+                            @else
+                                <form action="{{ route('admin.divisions.activate', $division) }}"
+                                      method="POST"
+                                      style="display:inline"
+                                      onsubmit="return confirm('Aktifkan kembali divisi ini?')">
+                                    @csrf
+                                    @method('PATCH')
+                                    <button type="submit" class="btn-activate">
+                                        Aktifkan kembali
                                     </button>
                                 </form>
                             @endif

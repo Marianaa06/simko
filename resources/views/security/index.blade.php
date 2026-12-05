@@ -2,9 +2,9 @@
 
 @section('title', 'Keamanan Akun')
 @section('header', 'Keamanan Akun')
-@section('subtitle', 'Kelola autentikasi dua faktor dan kode pemulihan akun Anda')
+@section('subtitle', 'Lihat status keamanan akun dan verifikasi login Anda')
 @section('page-title', 'Keamanan Akun')
-@section('page-description', 'Kelola autentikasi dua faktor dan kode pemulihan akun Anda.')
+@section('page-description', 'Lihat status keamanan akun dan verifikasi login Anda.')
 
 @section('content')
 
@@ -339,143 +339,51 @@
                 <i class="fas fa-shield-halved"></i>
                 Autentikasi Dua Faktor (2FA)
             </div>
-
-            @if($twoFactorEnabled)
             <span class="security-badge security-badge-on">
-                <i class="fas fa-lock"></i> Aktif
+                <i class="fas fa-lock"></i> Wajib
             </span>
-            @elseif($twoFactorPending)
-            <span class="security-badge security-badge-pending">
-                <i class="fas fa-hourglass-half"></i> Menunggu Konfirmasi
-            </span>
-            @else
-            <span class="security-badge security-badge-off">
-                <i class="fas fa-lock-open"></i> Nonaktif
-            </span>
-            @endif
         </div>
 
         <p class="security-card-description">
-            Autentikasi dua faktor menambahkan lapisan keamanan ekstra. Saat login,
-            Anda diminta memasukkan kode 6 digit dari aplikasi authenticator.
+            SIMKO menggunakan verifikasi dua faktor melalui kode OTP yang dikirim
+            ke email Anda. Setelah memasukkan email dan password yang benar, Anda
+            wajib memasukkan kode OTP untuk menyelesaikan login.
         </p>
 
-        @if($twoFactorRequired)
         <div class="security-notice">
             <i class="fas fa-circle-info"></i>
             <span>
-                Akun <strong>Super Admin</strong> dan <strong>Admin Sistem</strong> wajib
-                menggunakan 2FA. Fitur ini tidak dapat dinonaktifkan dari halaman ini.
+                Verifikasi ini <strong>wajib</strong> untuk semua akun, termasuk Super Admin
+                dan Admin Sistem. Tidak ada QR code, secret key, atau kode pemulihan
+                yang perlu disimpan.
             </span>
         </div>
-        @endif
 
-        @if($twoFactorEnabled)
-            <p class="security-card-description" style="margin-bottom:0;">
-                Akun Anda sudah terlindungi dengan autentikasi dua faktor.
-            </p>
-
-            @if(count($recoveryCodes) > 0)
-            <div class="security-recovery">
-                <div class="security-recovery-title">
-                    <i class="fas fa-key"></i> Kode Pemulihan
-                </div>
-                <p>
-                    Simpan kode ini di tempat aman. Setiap kode hanya dapat digunakan sekali
-                    jika Anda kehilangan akses ke aplikasi authenticator.
-                </p>
-                <div class="security-recovery-grid">
-                    @foreach($recoveryCodes as $recoveryCode)
-                    <span class="security-recovery-code">{{ $recoveryCode }}</span>
-                    @endforeach
-                </div>
+        <div class="security-setup">
+            <div class="security-step">
+                <span class="security-step-number">1</span>
+                <span>Masukkan email dan password pada halaman login, lalu centang persetujuan dokumen legal.</span>
             </div>
-            @endif
-
-            @if($canDisableTwoFactor)
-            <div class="security-actions">
-                <form method="POST" action="{{ route('security.two-factor.disable') }}"
-                    onsubmit="return confirm('Nonaktifkan autentikasi dua faktor? Akun Anda akan kurang aman.')">
-                    @csrf
-                    <button type="submit" class="security-button security-button-danger">
-                        <i class="fas fa-toggle-off"></i> Nonaktifkan 2FA
-                    </button>
-                </form>
+            <div class="security-step">
+                <span class="security-step-number">2</span>
+                <span>Buka email Anda dan salin kode OTP 6 digit yang dikirim SIMKO.</span>
             </div>
-            @endif
-
-        @elseif($twoFactorPending)
-            <div class="security-setup">
-                <div class="security-qr">
-                    {!! $qrCodeSvg !!}
-                    @if($secret)
-                    <code class="security-secret">{{ $secret }}</code>
-                    @endif
-                </div>
-
-                <div>
-                    <div class="security-step">
-                        <span class="security-step-number">1</span>
-                        <span>Buka aplikasi authenticator (Google Authenticator, Microsoft Authenticator, atau Authy).</span>
-                    </div>
-                    <div class="security-step">
-                        <span class="security-step-number">2</span>
-                        <span>Pindai QR code di samping, atau masukkan kode manual bila tidak dapat memindai.</span>
-                    </div>
-                    <div class="security-step">
-                        <span class="security-step-number">3</span>
-                        <span>Masukkan kode 6 digit yang muncul untuk menyelesaikan aktivasi.</span>
-                    </div>
-
-                    <form method="POST" action="{{ route('security.two-factor.confirm') }}">
-                        @csrf
-
-                        <label class="security-label" for="code">Kode 6 Digit</label>
-                        <input
-                            type="text"
-                            id="code"
-                            name="code"
-                            class="security-input"
-                            inputmode="numeric"
-                            autocomplete="one-time-code"
-                            maxlength="6"
-                            placeholder="000000"
-                            required
-                            autofocus>
-
-                        @error('code')
-                        <p class="security-error">{{ $message }}</p>
-                        @enderror
-
-                        <div class="security-actions">
-                            <button type="submit" class="security-button security-button-primary">
-                                <i class="fas fa-circle-check"></i> Aktifkan 2FA
-                            </button>
-                        </div>
-                    </form>
-                </div>
+            <div class="security-step">
+                <span class="security-step-number">3</span>
+                <span>Masukkan kode tersebut dalam waktu {{ $otpExpiresMinutes }} menit. Maksimal {{ $otpMaxAttempts }} kali percobaan.</span>
             </div>
+        </div>
 
-        @else
-            <div class="security-notice">
-                <i class="fas fa-circle-info"></i>
-                <span>
-                    Autentikasi dua faktor belum aktif. Kami sangat menyarankan Anda
-                    mengaktifkannya untuk melindungi akun dari akses tidak sah.
-                </span>
-            </div>
+        <div class="security-notice">
+            <i class="fas fa-envelope"></i>
+            <span>
+                Email terdaftar Anda: <strong>{{ $user->email }}</strong>.
+                Pastikan alamat ini masih aktif. Jangan pernah membagikan kode OTP
+                kepada siapa pun.
+            </span>
+        </div>
 
-            <div class="security-actions">
-                <form method="POST" action="{{ route('security.two-factor.enable') }}">
-                    @csrf
-                    <button type="submit" class="security-button security-button-primary">
-                        <i class="fas fa-shield-halved"></i> Aktifkan 2FA
-                    </button>
-                </form>
-            </div>
-        @endif
     </div>
-
 </div>
 
 @endsection

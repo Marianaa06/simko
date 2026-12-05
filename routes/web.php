@@ -18,7 +18,10 @@ use App\Http\Controllers\Anggota\PengajuanDanaController;
 use App\Http\Controllers\Anggota\PengaturanController;
 use App\Http\Controllers\Anggota\RiwayatPengajuanController;
 use App\Http\Controllers\Auth\AccountSecurityController;
-use App\Http\Controllers\Auth\LoginTotpController;
+use App\Http\Controllers\Auth\ActivityLoginController;
+use App\Http\Controllers\Auth\LoginApprovalController;
+use App\Http\Controllers\Auth\LoginOtpController;
+use App\Http\Controllers\Auth\LoginSessionController;
 use App\Http\Controllers\Bendahara\BudgetRequestController as BendaharaBudgetRequestController;
 use App\Http\Controllers\Bendahara\DashboardController as BendaharaDashboardController;
 use App\Http\Controllers\Bendahara\DisbursementController as BendaharaDisbursementController;
@@ -32,38 +35,98 @@ use App\Http\Controllers\Ketua\DivisionBudgetController;
 use App\Http\Controllers\Ketua\FinancialReportController;
 use App\Http\Controllers\Ketua\OrganizationBudgetController;
 use App\Http\Controllers\Ketua\RealizationController;
+use App\Http\Controllers\LegalController;
 use App\Http\Controllers\OrganizationController;
 use App\Http\Controllers\PengaturanOrganisasiController;
 use App\Services\AuditLogService;
+use App\Services\LoginSessionService;
+use App\Support\IdleTimeout;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Route;
 
 Route::view('/', 'welcome')->name('home');
 
+Route::get('/syarat-layanan', [LegalController::class, 'termsOfService'])
+    ->name('legal.terms-of-service');
+
+Route::get('/syarat-ketentuan', [LegalController::class, 'termsAndConditions'])
+    ->name('legal.terms-and-conditions');
+
+Route::get('/kebijakan-privasi', [LegalController::class, 'privacyPolicy'])
+    ->name('legal.privacy-policy');
+
 Route::middleware('guest')->group(function () {
-    Route::get('/login/totp', [LoginTotpController::class, 'challenge'])
-        ->name('login.totp.challenge');
+    Route::get('/login/konfirmasi', [LoginApprovalController::class, 'challenge'])
+        ->name('login.approval.challenge');
 
-    Route::post('/login/totp', [LoginTotpController::class, 'verify'])
-        ->middleware('throttle:totp')
-        ->name('login.totp.verify');
+    Route::get('/login/konfirmasi/status', [LoginApprovalController::class, 'status'])
+        ->middleware('throttle:30,1')
+        ->name('login.approval.status');
 
-    Route::get('/login/totp/setup', [LoginTotpController::class, 'setup'])
-        ->name('login.totp.setup');
+    Route::post('/login/konfirmasi/batal', [LoginApprovalController::class, 'cancel'])
+        ->name('login.approval.cancel');
 
-    Route::post('/login/totp/setup', [LoginTotpController::class, 'confirmSetup'])
-        ->middleware('throttle:totp')
-        ->name('login.totp.setup.confirm');
+    Route::get('/login/otp', [LoginOtpController::class, 'challenge'])
+        ->name('login.otp.challenge');
 
-    Route::post('/login/totp/cancel', [LoginTotpController::class, 'cancel'])
-        ->name('login.totp.cancel');
+    Route::post('/login/otp', [LoginOtpController::class, 'verify'])
+        ->middleware('throttle:otp-verify')
+        ->name('login.otp.verify');
+
+    Route::post('/login/otp/kirim-ulang', [LoginOtpController::class, 'resend'])
+        ->middleware('throttle:otp-send')
+        ->name('login.otp.resend');
+
+    Route::post('/login/otp/batal', [LoginOtpController::class, 'cancel'])
+        ->name('login.otp.cancel');
 });
+
+// Tautan konfirmasi login sebelum OTP: sengaja dapat diakses tanpa sesi login.
+Route::get('/login-konfirmasi/{token}/respon', [LoginApprovalController::class, 'respond'])
+    ->middleware('throttle:10,1')
+    ->name('login.approval.respond');
+
+// Halaman ringan untuk tab yang dibuka dari tautan email. Sengaja tidak memakai
+// middleware guest agar tetap dapat mencoba menutup tab setelah sesi login asal
+// berhasil masuk.
+Route::get('/login-konfirmasi/disetujui', [LoginApprovalController::class, 'approved'])
+    ->middleware('throttle:30,1')
+    ->name('login.approval.approved');
+
+// Tautan email konfirmasi login: sengaja dapat diakses tanpa sesi login.
+Route::get('/login-sesi/{token}/respon', [LoginSessionController::class, 'respondFromEmail'])
+    ->middleware('throttle:10,1')
+    ->name('login-session.respond');
+
+Route::middleware('auth')
+    ->prefix('keamanan')
+    ->name('login-session.')
+    ->group(function () {
+        Route::get('/notifikasi-login', [LoginSessionController::class, 'poll'])
+            ->name('poll');
+
+        Route::post('/notifikasi-login/{notification}/respon', [LoginSessionController::class, 'respondInApp'])
+            ->name('respond.in-app');
+    });
+
+Route::middleware('auth')
+    ->prefix('aktivitas-login')
+    ->name('activity-login.')
+    ->group(function () {
+        Route::get('/', [ActivityLoginController::class, 'index'])
+            ->name('index');
+
+        Route::post('/{loginSession}/keluar', [ActivityLoginController::class, 'terminate'])
+            ->name('terminate');
+    });
 
 Route::post('/logout/idle', function (Request $request) {
     $user = $request->user();
 
     if ($user) {
+        app(LoginSessionService::class)->endCurrentSession($request);
+
         app(AuditLogService::class)->record(
             action: 'SESSION_IDLE_TIMEOUT',
             module: 'Keamanan',
@@ -78,26 +141,22 @@ Route::post('/logout/idle', function (Request $request) {
 
     return redirect()->route('login')->with(
         'status',
-        'Sesi berakhir karena tidak ada aktivitas. Silakan login kembali.'
+        IdleTimeout::message((int) config('security.idle_timeout', 300))
     );
 })->middleware('auth')->name('logout.idle');
 
-// Keamanan akun (2FA) untuk semua peran
+// Perpanjang sesi dari modal peringatan idle (klik "Lanjut").
+Route::post('/sesi/perpanjang', function () {
+    return response()->noContent();
+})->middleware('auth')->name('session.keep-alive');
+
+// Keamanan akun untuk semua peran
 Route::middleware('auth')
     ->prefix('keamanan')
     ->name('security.')
     ->group(function () {
         Route::get('/', [AccountSecurityController::class, 'index'])
             ->name('index');
-
-        Route::post('/dua-faktor', [AccountSecurityController::class, 'enable'])
-            ->name('two-factor.enable');
-
-        Route::post('/dua-faktor/konfirmasi', [AccountSecurityController::class, 'confirm'])
-            ->name('two-factor.confirm');
-
-        Route::post('/dua-faktor/nonaktifkan', [AccountSecurityController::class, 'disable'])
-            ->name('two-factor.disable');
     });
 
 // Dashboard umum bawaan Laravel
@@ -119,6 +178,10 @@ Route::resource('/admin/organizations', AdminOrganizationController::class)
     ->middleware(['auth', 'role:system_admin'])
     ->names('admin.organizations');
 
+Route::patch('/admin/organizations/{organization}/activate', [AdminOrganizationController::class, 'activate'])
+    ->middleware(['auth', 'role:system_admin'])
+    ->name('admin.organizations.activate');
+
 Route::middleware(['auth', 'role:super_admin'])
     ->prefix('admin/accounts')
     ->name('admin.accounts.')
@@ -134,9 +197,6 @@ Route::middleware(['auth', 'role:super_admin'])
 
         Route::patch('/{user}/reset-lockout', [AccountController::class, 'resetLockout'])
             ->name('reset-lockout');
-
-        Route::patch('/{user}/disable-two-factor', [AccountController::class, 'disableTwoFactor'])
-            ->name('disable-two-factor');
 
         Route::patch('/{user}/system-role', [AccountController::class, 'updateSystemRole'])
             ->name('update-system-role');
@@ -172,15 +232,27 @@ Route::resource('/admin/divisions', DivisionController::class)
     ->middleware(['auth', 'role:admin'])
     ->names('admin.divisions');
 
+Route::patch('/admin/divisions/{division}/activate', [DivisionController::class, 'activate'])
+    ->middleware(['auth', 'role:admin'])
+    ->name('admin.divisions.activate');
+
 Route::resource('/admin/budget-periods', BudgetPeriodController::class)
     ->except(['show'])
     ->middleware(['auth', 'role:admin'])
     ->names('admin.budget-periods');
 
+Route::patch('/admin/budget-periods/{budgetPeriod}/activate', [BudgetPeriodController::class, 'activate'])
+    ->middleware(['auth', 'role:admin'])
+    ->name('admin.budget-periods.activate');
+
 Route::resource('/admin/budget-categories', BudgetCategoryController::class)
     ->except(['show'])
     ->middleware(['auth', 'role:admin'])
     ->names('admin.budget-categories');
+
+Route::patch('/admin/budget-categories/{budgetCategory}/activate', [BudgetCategoryController::class, 'activate'])
+    ->middleware(['auth', 'role:admin'])
+    ->name('admin.budget-categories.activate');
 
 Route::get('/admin/activity-logs', [AdminActivityLogController::class, 'index'])
     ->middleware(['auth', 'role:admin'])

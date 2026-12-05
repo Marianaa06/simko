@@ -80,4 +80,17 @@ class OrganizationController extends Controller
             ->route('admin.organizations.index')
             ->with('success', 'Organisasi berhasil dinonaktifkan.');
     }
+
+    public function activate(Organization $organization)
+    {
+        if ($organization->is_active) {
+            return back()->with('success', 'Organisasi sudah aktif.');
+        }
+
+        $organization->update(['is_active' => true]);
+
+        return redirect()
+            ->route('admin.organizations.index')
+            ->with('success', 'Organisasi berhasil diaktifkan kembali.');
+    }
 }

@@ -66,6 +66,18 @@ class SuperAdminTest extends TestCase
         $this->assertFalse($member->fresh()->isBlocked());
     }
 
+    public function test_system_admin_can_unblock_regular_member(): void
+    {
+        $admin = User::factory()->systemAdmin()->create();
+        $member = User::factory()->blocked()->create();
+
+        $this->actingAs($admin)
+            ->patch(route('admin.members.unblock', $member))
+            ->assertRedirect();
+
+        $this->assertFalse($member->fresh()->isBlocked());
+    }
+
     public function test_system_admin_cannot_manage_other_system_accounts(): void
     {
         $admin = User::factory()->systemAdmin()->create();

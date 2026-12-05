@@ -199,16 +199,6 @@
         background: #f1f5f9;
     }
 
-    .badge-2fa {
-        color: #0f766e;
-        background: #ccfbf1;
-    }
-
-    .badge-2fa-off {
-        color: #64748b;
-        background: #f1f5f9;
-    }
-
     .action-group {
         display: flex;
         gap: 7px;
@@ -243,11 +233,6 @@
     .btn-block {
         background: #fff0f0;
         color: #b91c1c;
-    }
-
-    .btn-2fa {
-        background: #fff4df;
-        color: #b45309;
     }
 
     .btn-promote {
@@ -362,7 +347,7 @@
     <div class="account-heading">
         <div>
             <h2>Kelola Semua Akun</h2>
-            <p>Aktifkan akun terblokir, reset kunci login, nonaktifkan 2FA, dan atur peran sistem.</p>
+            <p>Aktifkan akun terblokir, reset kunci login, dan atur peran sistem.</p>
         </div>
     </div>
 
@@ -401,10 +386,6 @@
             <strong>{{ $summary['locked'] }}</strong>
         </div>
 
-        <div class="summary-card">
-            <span>2FA Aktif</span>
-            <strong>{{ $summary['two_factor_enabled'] }}</strong>
-        </div>
     </div>
 
     <div class="account-card">
@@ -419,8 +400,6 @@
                 <option value="active" {{ request('status') === 'active' ? 'selected' : '' }}>Aktif</option>
                 <option value="blocked" {{ request('status') === 'blocked' ? 'selected' : '' }}>Diblokir</option>
                 <option value="locked" {{ request('status') === 'locked' ? 'selected' : '' }}>Terkunci Sementara</option>
-                <option value="two_factor_enabled" {{ request('status') === 'two_factor_enabled' ? 'selected' : '' }}>2FA Aktif</option>
-                <option value="two_factor_disabled" {{ request('status') === 'two_factor_disabled' ? 'selected' : '' }}>2FA Nonaktif</option>
                 <option value="super_admin" {{ request('status') === 'super_admin' ? 'selected' : '' }}>Super Admin</option>
                 <option value="system_admin" {{ request('status') === 'system_admin' ? 'selected' : '' }}>Admin Sistem</option>
                 <option value="regular" {{ request('status') === 'regular' ? 'selected' : '' }}>Pengguna Biasa</option>
@@ -440,7 +419,6 @@
                         <th>AKUN</th>
                         <th>ORGANISASI</th>
                         <th>STATUS AKUN</th>
-                        <th>2FA</th>
                         <th>PERAN SISTEM</th>
                         <th>LOGIN TERAKHIR</th>
                         <th>AKSI</th>
@@ -495,16 +473,6 @@
                             </td>
 
                             <td>
-                                @if($user->hasEnabledTwoFactorAuthentication())
-                                    <span class="badge badge-2fa">Aktif</span>
-                                @elseif($user->two_factor_secret !== null)
-                                    <span class="badge badge-locked">Belum dikonfirmasi</span>
-                                @else
-                                    <span class="badge badge-2fa-off">Nonaktif</span>
-                                @endif
-                            </td>
-
-                            <td>
                                 @if($user->isSuperAdmin())
                                     <span class="badge badge-super">Super Admin</span>
                                 @elseif($user->isSystemAdmin())
@@ -555,18 +523,6 @@
                                             @method('PATCH')
                                             <button type="submit" class="btn-action btn-reset">
                                                 Reset Kunci
-                                            </button>
-                                        </form>
-                                    @endif
-
-                                    @if($user->two_factor_secret !== null && $user->id !== auth()->id())
-                                        <form action="{{ route('admin.accounts.disable-two-factor', $user) }}"
-                                            method="POST"
-                                            onsubmit="return confirm(@js('Nonaktifkan 2FA akun '.$user->name.'? Pengguna harus mendaftarkan ulang authenticator saat login.'))">
-                                            @csrf
-                                            @method('PATCH')
-                                            <button type="submit" class="btn-action btn-2fa">
-                                                Nonaktifkan 2FA
                                             </button>
                                         </form>
                                     @endif

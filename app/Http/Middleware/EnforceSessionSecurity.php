@@ -3,6 +3,7 @@
 namespace App\Http\Middleware;
 
 use App\Services\AuditLogService;
+use App\Support\IdleTimeout;
 use Closure;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
@@ -52,7 +53,7 @@ class EnforceSessionSecurity
 
             return $this->preventCaching(redirect()->route('login')->with(
                 'status',
-                'Sesi berakhir karena tidak ada aktivitas selama '.intdiv($timeout, 60).' menit. Silakan login kembali.'
+                IdleTimeout::message($timeout)
             ));
         }
 

@@ -373,19 +373,19 @@
             <div class="eyebrow">KEAMANAN AKUN</div>
 
             <h1>
-                Verifikasi Dua Faktor.<br>
+                Verifikasi Login.<br>
                 <span>Lindungi Akun Anda.</span>
             </h1>
 
             <p class="visual-description">
-                Setiap login wajib dilengkapi kode dari aplikasi authenticator.
+                Setiap login wajib dilengkapi kode OTP yang dikirim ke email Anda.
                 Langkah ini membantu mencegah akses tidak sah ke data keuangan organisasi.
             </p>
 
             <div class="illustration">
                 <div class="illustration-top">
                     <strong>SIMKO SECURITY</strong>
-                    <span>TOTP</span>
+                    <span>OTP EMAIL</span>
                 </div>
 
                 <div class="chart">

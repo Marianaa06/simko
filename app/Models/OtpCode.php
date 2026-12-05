@@ -10,18 +10,19 @@ use Illuminate\Support\Carbon;
  * @property int $id
  * @property int $user_id
  * @property string $token_hash
- * @property string $stage
+ * @property string $otp_hash
  * @property int $attempts
  * @property int $max_attempts
  * @property string|null $ip_address
  * @property string|null $user_agent
+ * @property Carbon $sent_at
  * @property Carbon $expires_at
  * @property Carbon|null $consumed_at
  * @property Carbon|null $created_at
  * @property Carbon|null $updated_at
  * @property-read User $user
  */
-class LoginTotpChallenge extends Model
+class OtpCode extends Model
 {
     protected $guarded = [];
 
@@ -30,11 +31,15 @@ class LoginTotpChallenge extends Model
         return [
             'attempts' => 'integer',
             'max_attempts' => 'integer',
+            'ip_address' => 'encrypted',
+            'user_agent' => 'encrypted',
+            'sent_at' => 'datetime',
             'expires_at' => 'datetime',
             'consumed_at' => 'datetime',
         ];
     }
 
+    /** @return BelongsTo<User, $this> */
     public function user(): BelongsTo
     {
         return $this->belongsTo(User::class);
@@ -43,15 +48,5 @@ class LoginTotpChallenge extends Model
     public function isExpired(): bool
     {
         return $this->expires_at->isPast();
-    }
-
-    public function isConsumed(): bool
-    {
-        return $this->consumed_at !== null;
-    }
-
-    public function isActive(): bool
-    {
-        return ! $this->isExpired() && ! $this->isConsumed();
     }
 }

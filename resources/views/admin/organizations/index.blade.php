@@ -274,6 +274,11 @@
         color: #dc2626;
     }
 
+    .btn-activate {
+        background: #ecfdf3;
+        color: #16a34a;
+    }
+
     .alert-success {
         padding: 13px 16px;
         margin-bottom: 18px;
@@ -445,6 +450,17 @@ $inactiveOrganizations = $organizations->where('is_active', false)->count();
 
                                 <button type="submit" class="btn-action btn-disable">
                                     Nonaktifkan
+                                </button>
+                            </form>
+                            @else
+                            <form action="{{ route('admin.organizations.activate', $organization) }}"
+                                method="POST"
+                                onsubmit="return confirm('Aktifkan kembali organisasi ini?')">
+                                @csrf
+                                @method('PATCH')
+
+                                <button type="submit" class="btn-action btn-activate">
+                                    Aktifkan kembali
                                 </button>
                             </form>
                             @endif

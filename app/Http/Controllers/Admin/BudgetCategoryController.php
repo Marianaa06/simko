@@ -171,4 +171,21 @@ class BudgetCategoryController extends Controller
                 'Kategori anggaran berhasil dinonaktifkan.'
             );
     }
+
+    public function activate(BudgetCategory $budgetCategory): RedirectResponse
+    {
+        $this->ensureRecordAccess($budgetCategory);
+
+        if ($budgetCategory->is_active) {
+            return back()->with('success', 'Kategori anggaran sudah aktif.');
+        }
+
+        $budgetCategory->update([
+            'is_active' => true,
+        ]);
+
+        return redirect()
+            ->route('admin.budget-categories.index')
+            ->with('success', 'Kategori anggaran berhasil diaktifkan kembali.');
+    }
 }

@@ -8,13 +8,14 @@ use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Attributes\Hidden;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Relations\BelongsToMany;
+use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Database\Eloquent\Relations\Pivot;
 use Illuminate\Foundation\Auth\User as Authenticatable;
 use Illuminate\Notifications\Notifiable;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Str;
 use Laravel\Fortify\Contracts\PasskeyUser;
 use Laravel\Fortify\PasskeyAuthenticatable;
-use Laravel\Fortify\TwoFactorAuthenticatable;
 
 /**
  * @property int $id
@@ -44,8 +45,11 @@ use Laravel\Fortify\TwoFactorAuthenticatable;
 class User extends Authenticatable implements MustVerifyEmail, PasskeyUser
 {
     /** @use HasFactory<UserFactory> */
-    use HasFactory, Notifiable, PasskeyAuthenticatable, TwoFactorAuthenticatable;
+    use HasFactory, Notifiable, PasskeyAuthenticatable;
 
+    /**
+     * @return BelongsToMany<Organization, $this, Pivot, 'pivot'>
+     */
     public function organizations(): BelongsToMany
     {
         return $this->belongsToMany(
@@ -55,6 +59,30 @@ class User extends Authenticatable implements MustVerifyEmail, PasskeyUser
             'role_id',
             'is_active',
         ])->withTimestamps();
+    }
+
+    /**
+     * @return HasMany<UserAgreement, $this>
+     */
+    public function agreements(): HasMany
+    {
+        return $this->hasMany(UserAgreement::class);
+    }
+
+    /**
+     * @return HasMany<LoginSession, $this>
+     */
+    public function loginSessions(): HasMany
+    {
+        return $this->hasMany(LoginSession::class);
+    }
+
+    /**
+     * @return HasMany<LoginSessionNotification, $this>
+     */
+    public function loginSessionNotifications(): HasMany
+    {
+        return $this->hasMany(LoginSessionNotification::class);
     }
 
     public function roleInOrganization(int $organizationId): ?Role
@@ -68,7 +96,7 @@ class User extends Authenticatable implements MustVerifyEmail, PasskeyUser
             return null;
         }
 
-        return Role::find($organization->pivot->role_id);
+        return Role::find((int) $organization->pivot->getAttribute('role_id'));
     }
 
     /**

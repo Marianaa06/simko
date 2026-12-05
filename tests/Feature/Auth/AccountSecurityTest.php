@@ -4,7 +4,7 @@ namespace Tests\Feature\Auth;
 
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
-use PragmaRX\Google2FA\Google2FA;
+use Illuminate\Support\Facades\Route;
 use Tests\TestCase;
 
 class AccountSecurityTest extends TestCase
@@ -23,7 +23,9 @@ class AccountSecurityTest extends TestCase
         $this->actingAs($user)
             ->get(route('security.index'))
             ->assertOk()
-            ->assertSee('Autentikasi Dua Faktor');
+            ->assertSee('Autentikasi Dua Faktor')
+            ->assertSee('kode OTP')
+            ->assertSee($user->email);
     }
 
     public function test_system_admin_can_view_account_security_page(): void
@@ -37,47 +39,10 @@ class AccountSecurityTest extends TestCase
             ->assertSee('wajib');
     }
 
-    public function test_regular_user_can_enable_and_confirm_two_factor(): void
+    public function test_legacy_two_factor_setup_routes_are_removed(): void
     {
-        $user = User::factory()->create();
-
-        $this->actingAs($user)
-            ->post(route('security.two-factor.enable'))
-            ->assertRedirect(route('security.index'));
-
-        $this->assertNotNull($user->fresh()->two_factor_secret);
-
-        $secret = decrypt($user->fresh()->two_factor_secret);
-        $code = app(Google2FA::class)->getCurrentOtp($secret);
-
-        $this->actingAs($user)
-            ->post(route('security.two-factor.confirm'), ['code' => $code])
-            ->assertRedirect(route('security.index'));
-
-        $this->assertNotNull($user->fresh()->two_factor_confirmed_at);
-    }
-
-    public function test_regular_user_can_disable_two_factor(): void
-    {
-        $user = User::factory()->withTwoFactor()->create();
-
-        $this->actingAs($user)
-            ->post(route('security.two-factor.disable'))
-            ->assertRedirect(route('security.index'));
-
-        $this->assertNull($user->fresh()->two_factor_secret);
-        $this->assertNull($user->fresh()->two_factor_confirmed_at);
-    }
-
-    public function test_system_admin_cannot_disable_two_factor(): void
-    {
-        $user = User::factory()->systemAdmin()->withTwoFactor()->create();
-
-        $this->actingAs($user)
-            ->post(route('security.two-factor.disable'))
-            ->assertRedirect(route('security.index'));
-
-        $this->assertNotNull($user->fresh()->two_factor_secret);
-        $this->assertNotNull($user->fresh()->two_factor_confirmed_at);
+        $this->assertFalse(Route::has('security.two-factor.enable'));
+        $this->assertFalse(Route::has('security.two-factor.confirm'));
+        $this->assertFalse(Route::has('security.two-factor.disable'));
     }
 }

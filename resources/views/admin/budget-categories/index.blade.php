@@ -106,6 +106,15 @@
         font-size: 13px;
     }
 
+    .category-activate {
+        border: none;
+        background: none;
+        color: #16a34a;
+        cursor: pointer;
+        font-size: 13px;
+        font-weight: 600;
+    }
+
     .category-empty {
         text-align: center !important;
         color: #94a3b8;
@@ -230,6 +239,17 @@
 
                                     <button type="submit" class="category-delete">
                                         Nonaktifkan
+                                    </button>
+                                </form>
+                            @else
+                                <form action="{{ route('admin.budget-categories.activate', $category) }}"
+                                      method="POST"
+                                      onsubmit="return confirm('Aktifkan kembali kategori anggaran ini?')">
+                                    @csrf
+                                    @method('PATCH')
+
+                                    <button type="submit" class="category-activate">
+                                        Aktifkan kembali
                                     </button>
                                 </form>
                             @endif

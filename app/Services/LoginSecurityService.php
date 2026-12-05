@@ -3,6 +3,7 @@
 namespace App\Services;
 
 use App\Models\User;
+use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
 
@@ -14,19 +15,19 @@ class LoginSecurityService
 
         if ($user->isBlocked()) {
             throw ValidationException::withMessages([
-                'email' => ['Akun diblokir. Hubungi Super Admin untuk membuka akses.'],
+                'email' => ['Akun diblokir karena percobaan login gagal berulang. Hubungi Admin atau Super Admin untuk mengaktifkan kembali.'],
             ]);
         }
 
         if ($user->isLocked()) {
             $remainingSeconds = max(
                 0,
-                $user->locked_until->getTimestamp() - now()->getTimestamp()
+                $user->locked_until->getTimestamp() - Carbon::now()->getTimestamp()
             );
             $remainingMinutes = max(1, (int) ceil($remainingSeconds / 60));
 
             throw ValidationException::withMessages([
-                'email' => ["Terlalu banyak percobaan login. Coba lagi dalam {$remainingMinutes} menit."],
+                'email' => ["Terlalu banyak percobaan login gagal. Akun dikunci sementara. Coba lagi dalam {$remainingMinutes} menit."],
             ]);
         }
     }
@@ -36,7 +37,7 @@ class LoginSecurityService
         DB::transaction(function () use ($user): void {
             $lockedUser = User::whereKey($user->id)->lockForUpdate()->firstOrFail();
 
-            $windowStart = now()->subMinutes(
+            $windowStart = Carbon::now()->subMinutes(
                 (int) config('security.attempt_window_minutes', 5)
             );
 
@@ -45,7 +46,7 @@ class LoginSecurityService
             }
 
             $lockedUser->failed_login_attempts++;
-            $lockedUser->last_failed_login_at = now();
+            $lockedUser->last_failed_login_at = Carbon::now();
 
             $maxAttempts = (int) config('security.max_failed_attempts', 5);
 
@@ -57,11 +58,11 @@ class LoginSecurityService
 
                 if ($lockedUser->lockout_count >= $blockAfterLockouts) {
                     $lockedUser->is_blocked = true;
-                    $lockedUser->blocked_at = now();
+                    $lockedUser->blocked_at = Carbon::now();
                     $lockedUser->blocked_reason = 'Terlalu banyak percobaan login gagal.';
                     $lockedUser->locked_until = null;
                 } else {
-                    $lockedUser->locked_until = now()->addMinutes(
+                    $lockedUser->locked_until = Carbon::now()->addMinutes(
                         (int) config('security.lockout_minutes', 5)
                     );
                 }
@@ -105,7 +106,7 @@ class LoginSecurityService
             'failed_login_attempts' => 0,
             'lockout_count' => 0,
             'locked_until' => null,
-            'last_login_at' => now(),
+            'last_login_at' => Carbon::now(),
         ])->save();
 
         app(AuditLogService::class)->record(
@@ -120,7 +121,7 @@ class LoginSecurityService
     {
         $user->forceFill([
             'is_blocked' => true,
-            'blocked_at' => now(),
+            'blocked_at' => Carbon::now(),
             'blocked_reason' => $reason,
             'locked_until' => null,
         ])->save();
