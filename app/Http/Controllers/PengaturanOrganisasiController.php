@@ -10,13 +10,16 @@ class PengaturanOrganisasiController extends Controller
 {
     public function index()
     {
-        $pengaturan = PengaturanOrganisasi::first();
+        $organizationId = $this->activeOrganizationId();
+        $pengaturan = $this->settingForOrganization($organizationId);
 
         return view('ketua.pengaturan-organisasi.index', compact('pengaturan'));
     }
 
     public function update(Request $request)
     {
+        $organizationId = $this->activeOrganizationId();
+
         $request->validate([
             'nama_organisasi' => 'required|string|max:255',
             'logo' => 'nullable|image|mimes:jpg,jpeg,png|max:2048',
@@ -32,13 +35,10 @@ class PengaturanOrganisasiController extends Controller
             'deskripsi' => 'nullable|string',
         ]);
 
-        $pengaturan = PengaturanOrganisasi::first();
-
-        if (!$pengaturan) {
-            $pengaturan = new PengaturanOrganisasi();
-        }
+        $pengaturan = $this->settingForOrganization($organizationId);
 
         $data = $request->except('logo');
+        $data['organization_id'] = $organizationId;
 
         if ($request->hasFile('logo')) {
             if ($pengaturan->logo) {
@@ -55,5 +55,39 @@ class PengaturanOrganisasiController extends Controller
         return redirect()
             ->route('ketua.pengaturan-organisasi')
             ->with('success', 'Pengaturan organisasi berhasil disimpan.');
+    }
+
+    private function activeOrganizationId(): int
+    {
+        $organizationId = session('active_organization_id');
+
+        abort_unless($organizationId, 403, 'Organisasi aktif tidak ditemukan.');
+
+        return (int) $organizationId;
+    }
+
+    private function settingForOrganization(int $organizationId): PengaturanOrganisasi
+    {
+        $setting = PengaturanOrganisasi::query()
+            ->where('organization_id', $organizationId)
+            ->first();
+
+        if ($setting) {
+            return $setting;
+        }
+
+        // Kompatibilitas data lama (belum punya organization_id): klaim hanya jika belum dipakai org lain.
+        $legacy = PengaturanOrganisasi::query()
+            ->whereNull('organization_id')
+            ->first();
+
+        if ($legacy && ! PengaturanOrganisasi::query()->where('organization_id', $organizationId)->exists()) {
+            $legacy->organization_id = $organizationId;
+            $legacy->save();
+
+            return $legacy;
+        }
+
+        return new PengaturanOrganisasi(['organization_id' => $organizationId]);
     }
 }

@@ -1,4 +1,4 @@
-<!DOCTYPE html>
+﻿<!DOCTYPE html>
 <html lang="id">
 
 <head>
@@ -348,6 +348,7 @@
 
     </main>
 
+    @include('layouts.partials.tab-session-guard')
     @stack('scripts')
 
     @include('partials.idle-timeout')

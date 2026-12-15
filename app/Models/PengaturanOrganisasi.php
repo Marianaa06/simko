@@ -3,12 +3,14 @@
 namespace App\Models;
 
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
 class PengaturanOrganisasi extends Model
 {
     protected $table = 'pengaturan_organisasis';
 
     protected $fillable = [
+        'organization_id',
         'nama_organisasi',
         'logo',
         'fakultas',
@@ -22,4 +24,9 @@ class PengaturanOrganisasi extends Model
         'tahun_anggaran',
         'deskripsi',
     ];
+
+    public function organization(): BelongsTo
+    {
+        return $this->belongsTo(Organization::class);
+    }
 }

@@ -1,4 +1,4 @@
-<!DOCTYPE html>
+﻿<!DOCTYPE html>
 <html lang="{{ str_replace('_', '-', app()->getLocale()) }}" class="dark">
     <head>
         @include('partials.head')
@@ -80,5 +80,7 @@
         @endpersist
 
         @fluxScripts
-    </body>
+    @include('layouts.partials.tab-session-guard')
+</body>
 </html>
+

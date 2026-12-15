@@ -22,6 +22,7 @@ use App\Http\Controllers\Auth\ActivityLoginController;
 use App\Http\Controllers\Auth\LoginApprovalController;
 use App\Http\Controllers\Auth\LoginOtpController;
 use App\Http\Controllers\Auth\LoginSessionController;
+use App\Http\Controllers\Auth\TabSessionController;
 use App\Http\Controllers\Bendahara\BudgetRequestController as BendaharaBudgetRequestController;
 use App\Http\Controllers\Bendahara\DashboardController as BendaharaDashboardController;
 use App\Http\Controllers\Bendahara\DisbursementController as BendaharaDisbursementController;
@@ -108,6 +109,20 @@ Route::middleware('auth')
 
         Route::post('/notifikasi-login/{notification}/respon', [LoginSessionController::class, 'respondInApp'])
             ->name('respond.in-app');
+    });
+
+Route::middleware('auth')
+    ->prefix('keamanan/tab')
+    ->name('tab-session.')
+    ->group(function () {
+        Route::post('/claim', [TabSessionController::class, 'claim'])
+            ->name('claim');
+
+        Route::get('/status', [TabSessionController::class, 'status'])
+            ->name('status');
+
+        Route::post('/keluar', [TabSessionController::class, 'leave'])
+            ->name('leave');
     });
 
 Route::middleware('auth')

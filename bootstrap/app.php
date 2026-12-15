@@ -2,6 +2,7 @@
 
 use App\Http\Middleware\CheckRole;
 use App\Http\Middleware\EnforceSessionSecurity;
+use App\Http\Middleware\LogUserActivity;
 use App\Http\Middleware\ThrottlePasswordReset;
 use App\Http\Middleware\ThrottleRegistration;
 use Illuminate\Foundation\Application;
@@ -24,6 +25,7 @@ return Application::configure(basePath: dirname(__DIR__))
             EnforceSessionSecurity::class,
             ThrottlePasswordReset::class,
             ThrottleRegistration::class,
+            LogUserActivity::class,
         ]);
     })
     ->withExceptions(function (Exceptions $exceptions): void {
