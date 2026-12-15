@@ -1,0 +1,99 @@
+<?php
+
+namespace Tests\Feature;
+
+use App\Models\User;
+use Illuminate\Foundation\Testing\RefreshDatabase;
+use Tests\TestCase;
+
+class TabSessionTest extends TestCase
+{
+    use RefreshDatabase;
+
+    private function actingUser(): User
+    {
+        $user = User::factory()->create();
+        $this->actingAs($user);
+
+        return $user;
+    }
+
+    private function claim(string $token, string $path): void
+    {
+        $this->postJson(route('tab-session.claim'), [
+            'tab_token' => $token,
+            'current_path' => $path,
+        ])->assertOk();
+    }
+
+    private function tabIsActive(string $token, string $path): bool
+    {
+        $response = $this->getJson(route('tab-session.status', [
+            'tab_token' => $token,
+            'current_path' => $path,
+        ]))->assertOk();
+
+        return (bool) $response->json('active');
+    }
+
+    public function test_same_url_in_new_tab_claims_active_and_old_tab_is_redirected(): void
+    {
+        $this->actingUser();
+
+        $this->claim('tab-lama', '/dashboard');
+        $this->claim('tab-baru', '/dashboard');
+
+        $this->assertFalse($this->tabIsActive('tab-lama', '/dashboard'));
+        $this->assertTrue($this->tabIsActive('tab-baru', '/dashboard'));
+
+        // Tab lama ditampilkan halaman login (tanpa logout), sesi bersama tetap valid.
+        $this->get(route('tab-session.expired'))
+            ->assertOk()
+            ->assertSee('ACCOUNT LOGIN')
+            ->assertSee('Halaman ini sudah tidak aktif karena sistem dibuka di tab lain');
+        $this->assertAuthenticated();
+    }
+
+    public function test_active_tab_remains_active_after_navigating_to_another_feature(): void
+    {
+        $this->actingUser();
+
+        $this->claim('tab-lama', '/dashboard');
+        $this->claim('tab-baru', '/dashboard'); // tab baru mengambil alih
+
+        // Tab aktif membuka fitur lain (klik menu): token sama, path berubah.
+        $this->claim('tab-baru', '/pengajuan-dana/create');
+
+        $this->assertTrue($this->tabIsActive('tab-baru', '/pengajuan-dana/create'));
+        $this->assertFalse($this->tabIsActive('tab-lama', '/dashboard'));
+        $this->assertAuthenticated();
+    }
+
+    public function test_different_feature_url_in_new_tab_keeps_both_tabs_active(): void
+    {
+        $this->actingUser();
+
+        $this->claim('tab-satu', '/dashboard');
+        $this->claim('tab-dua', '/pengajuan-dana/create');
+
+        $this->assertTrue($this->tabIsActive('tab-satu', '/dashboard'));
+        $this->assertTrue($this->tabIsActive('tab-dua', '/pengajuan-dana/create'));
+        $this->assertAuthenticated();
+    }
+
+    public function test_tab_session_endpoints_require_authentication(): void
+    {
+        // Browser/aplikasi lain belum login: semua endpoint tab ditolak.
+        $this->postJson(route('tab-session.claim'), [
+            'tab_token' => 'tab-baru',
+            'current_path' => '/dashboard',
+        ])->assertUnauthorized();
+
+        $this->getJson(route('tab-session.status', [
+            'tab_token' => 'tab-baru',
+            'current_path' => '/dashboard',
+        ]))->assertUnauthorized();
+
+        $this->get(route('dashboard'))->assertRedirect(route('login'));
+    }
+}

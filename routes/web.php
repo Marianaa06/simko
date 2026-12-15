@@ -121,8 +121,8 @@ Route::middleware('auth')
         Route::get('/status', [TabSessionController::class, 'status'])
             ->name('status');
 
-        Route::post('/keluar', [TabSessionController::class, 'leave'])
-            ->name('leave');
+        Route::get('/berakhir', [TabSessionController::class, 'expired'])
+            ->name('expired');
     });
 
 Route::middleware('auth')

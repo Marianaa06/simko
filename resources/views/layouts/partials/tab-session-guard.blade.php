@@ -2,7 +2,7 @@
 (function () {
     const claimUrl = @json(route('tab-session.claim'));
     const statusUrl = @json(route('tab-session.status'));
-    const leaveUrl = @json(route('tab-session.leave'));
+    const expiredUrl = @json(route('tab-session.expired'));
     const csrf = @json(csrf_token());
 
     function getToken() {
@@ -17,6 +17,7 @@
     }
 
     const token = getToken();
+    const currentPath = location.pathname + location.search;
 
     async function claim() {
         try {
@@ -28,7 +29,7 @@
                     'Accept': 'application/json',
                     'X-Requested-With': 'XMLHttpRequest'
                 },
-                body: JSON.stringify({ tab_token: token }),
+                body: JSON.stringify({ tab_token: token, current_path: currentPath }),
                 credentials: 'same-origin'
             });
         } catch (e) {}
@@ -36,33 +37,28 @@
 
     async function check() {
         try {
-            const res = await fetch(statusUrl + '?tab_token=' + encodeURIComponent(token), {
+            const params = new URLSearchParams({
+                tab_token: token,
+                current_path: currentPath
+            });
+            const res = await fetch(statusUrl + '?' + params.toString(), {
                 headers: { 'Accept': 'application/json', 'X-Requested-With': 'XMLHttpRequest' },
                 credentials: 'same-origin'
             });
             if (!res.ok) return;
             const data = await res.json();
             if (data.active === false) {
-                forceLeave();
+                forceExpired();
             }
         } catch (e) {}
     }
 
     let leaving = false;
-    function forceLeave() {
+    function forceExpired() {
         if (leaving) return;
         leaving = true;
-        const form = document.createElement('form');
-        form.method = 'POST';
-        form.action = leaveUrl;
-        form.style.display = 'none';
-        const csrfInput = document.createElement('input');
-        csrfInput.type = 'hidden';
-        csrfInput.name = '_token';
-        csrfInput.value = csrf;
-        form.appendChild(csrfInput);
-        document.body.appendChild(form);
-        form.submit();
+        // GET: tidak logout/invalidate session, tab lain pada browser yang sama tetap aktif.
+        window.location.assign(expiredUrl);
     }
 
     claim();
