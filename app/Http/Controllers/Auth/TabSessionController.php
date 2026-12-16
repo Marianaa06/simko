@@ -81,6 +81,43 @@ class TabSessionController extends Controller
         $request->session()->put('revoked_tab_tokens', $filtered);
     }
 
+    /**
+     * Batalkan pencabutan HANYA jika permintaan datang dari tab yang melakukan
+     * takeover dan tab itu ternyata sudah berpindah ke halaman/fitur lain.
+     *
+     * Tab lain (mis. tab ketiga yang sudah terbuka di fitur berbeda) tidak boleh
+     * membatalkan pencabutan lewat polling status — jika tidak, tab lama bisa
+     * aktif kembali dan tab pengambil alih ikut terlempar ke halaman login.
+     */
+    private function maybeUndoRevocation(Request $request, string $token, string $currentPath): void
+    {
+        if ($this->revokedTokens($request) === []) {
+            return;
+        }
+
+        $revokedBy = (string) $request->session()->get('revoked_by_token', '');
+        if ($revokedBy === '' || $token === '' || ! hash_equals($revokedBy, $token)) {
+            return;
+        }
+
+        $revokedPath = $this->pathOf($request->session()->get('revoked_tab_path'));
+        if ($revokedPath === '/' || $this->sameFeature($currentPath, $revokedPath)) {
+            return;
+        }
+
+        // Kembalikan token/path yang sebelumnya aktif agar tab lama aktif lagi.
+        $revokedToken = (string) $request->session()->get('revoked_tab_token', '');
+        if ($revokedToken !== '') {
+            $request->session()->put('active_tab_token', $revokedToken);
+            $request->session()->put('active_tab_path', $revokedPath);
+        }
+
+        $request->session()->forget('revoked_tab_tokens');
+        $request->session()->forget('revoked_tab_token');
+        $request->session()->forget('revoked_by_token');
+        $request->session()->forget('revoked_tab_path');
+    }
+
     private function activate(Request $request, string $token): void
     {
         $tokens = $this->knownTokens($request);
@@ -139,12 +176,25 @@ class TabSessionController extends Controller
             // fitur yang sama tetap aktif.
             $previousActiveToken = (string) $request->session()->get('active_tab_token', '');
             if ($previousActiveToken !== '' && ! hash_equals($previousActiveToken, $token)) {
+                // Token lama dicabut HANYA jika tab baru benar-benar tetap
+                // membuka halaman yang sama. Jika pengguna langsung mengganti
+                // URL di tab baru ke fitur lain, pencabutan dibatalkan pada
+                // claim/status berikutnya supaya kedua tab tetap aktif.
                 $this->revokeToken($request, $previousActiveToken);
+                $request->session()->put('revoked_tab_token', $previousActiveToken);
+                $request->session()->put('revoked_by_token', $token);
+                $request->session()->put('revoked_tab_path', $activePath);
             }
             $this->activate($request, $token);
             $request->session()->put('active_tab_path', $path);
-        } elseif ($isNewTab) {
-            // Tab baru pada fitur berbeda hanya didaftarkan, token aktif tidak diubah.
+        }
+
+        // Batalkan pencabutan jika tab pengambil alih ternyata berpindah ke
+        // fitur lain sebelum tab lama dicek. Dijalankan untuk semua cabang,
+        // termasuk saat token sudah dikenal tetapi pindah halaman.
+        $this->maybeUndoRevocation($request, $token, $path);
+
+        if ($isNewTab && ! $sameFeature) {
             $tokens = $this->knownTokens($request);
             $tokens[] = $token;
             $request->session()->put('known_tab_tokens', $tokens);
@@ -158,6 +208,11 @@ class TabSessionController extends Controller
 
     private function isActive(Request $request, string $token, string $currentPath): bool
     {
+        // Jika tab pengambil alih sudah pindah ke halaman lain, pencabutan
+        // dibatalkan di sini juga (bukan hanya saat claim) agar tab lama tetap
+        // aktif meski claim tab baru sudah lebih dulu berjalan.
+        $this->maybeUndoRevocation($request, $token, $currentPath);
+
         if ($token !== '' && $this->isRevoked($request, $token)) {
             return false;
         }
@@ -197,14 +252,13 @@ class TabSessionController extends Controller
     }
 
     /**
-     * Tampilkan halaman login pada tab yang sudah tidak aktif. Sengaja tidak
-     * logout / invalidate session karena session dipakai bersama oleh tab lain
-     * pada browser yang sama (mis. tab baru yang baru saja mengambil alih).
+     * Tampilkan halaman login pada tab yang sudah tidak aktif. Session tidak
+     * di-logout agar tab lain (mis. tab baru yang mengambil alih) tetap aktif.
      */
     public function expired(Request $request): View
     {
         $request->session()->flash('status', 'Tab ini tidak aktif karena URL yang sama dibuka di tab lain. '
-            .'Gunakan tab yang aktif, atau login ulang untuk melanjutkan di tab ini.');
+            .'Gunakan tab yang aktif, atau login ulang di tab ini jika perlu.');
 
         $view = view('pages::auth.login');
         $view->withHeaders([

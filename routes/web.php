@@ -174,9 +174,31 @@ Route::middleware('auth')
             ->name('index');
     });
 
-// Dashboard umum bawaan Laravel
+// Dashboard umum: redirect ke dashboard sesuai role/org
 Route::middleware(['auth'])->group(function () {
-    Route::view('dashboard', 'dashboard')->name('dashboard');
+    Route::get('dashboard', function (Request $request) {
+        $user = $request->user();
+        if ($user->isSystemAdmin()) {
+            return redirect()->route('admin.dashboard');
+        }
+
+        $orgId = (int) session('active_organization_id');
+        if ($orgId > 0) {
+            $role = $user->roleInOrganization($orgId);
+            if ($role) {
+                return match ($role->name) {
+                    'admin' => redirect()->route('admin.dashboard'),
+                    'bendahara' => redirect()->route('bendahara.dashboard'),
+                    'ketua' => redirect()->route('ketua.dashboard'),
+                    'anggota' => redirect()->route('anggota.dashboard'),
+                    default => abort(403, 'Role organisasi tidak dikenali.'),
+                };
+            }
+        }
+
+        // Belum pilih organisasi atau tidak ada role
+        return redirect()->route('organizations.index');
+    })->name('dashboard');
 });
 
 // Pemilihan organisasi

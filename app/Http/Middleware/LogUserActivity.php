@@ -37,7 +37,7 @@ class LogUserActivity
             'login-session.poll',
             'tab-session.status',
             'tab-session.claim',
-            'tab-session.leave',
+            'tab-session.expired',
             'debugbar.',
             'livewire.update',
             'livewire.upload-file',
