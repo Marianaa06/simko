@@ -23,7 +23,7 @@ class TabSessionTest extends TestCase
         $this->postJson(route('tab-session.claim'), [
             'tab_token' => $token,
             'current_path' => $path,
-        ])->assertOk();
+        ])->assertOk()->assertHeader('Cache-Control', 'max-age=0, must-revalidate, no-cache, no-store, private');
     }
 
     private function tabIsActive(string $token, string $path): bool
@@ -31,7 +31,7 @@ class TabSessionTest extends TestCase
         $response = $this->getJson(route('tab-session.status', [
             'tab_token' => $token,
             'current_path' => $path,
-        ]))->assertOk();
+        ]))->assertOk()->assertHeader('Cache-Control', 'max-age=0, must-revalidate, no-cache, no-store, private');
 
         return (bool) $response->json('active');
     }
@@ -49,6 +49,7 @@ class TabSessionTest extends TestCase
         // Tab lama ditampilkan halaman login (tanpa logout), sesi bersama tetap valid.
         $this->get(route('tab-session.expired'))
             ->assertOk()
+            ->assertHeader('Cache-Control', 'max-age=0, must-revalidate, no-cache, no-store, private')
             ->assertSee('ACCOUNT LOGIN')
             ->assertSee('Halaman ini sudah tidak aktif karena sistem dibuka di tab lain');
         $this->assertAuthenticated();

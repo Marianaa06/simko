@@ -19,20 +19,72 @@
     const token = getToken();
     const currentPath = location.pathname + location.search;
 
-    async function claim() {
+    // XSRF-TOKEN cookie selalu merupakan token sesi yang paling baru. Pakai itu
+    // bila tersedia; token yang tertanam di HTML bisa basi saat halaman disimpan
+    // cache oleh browser/proxy hosting atau saat sesi di-regenerate setelah login.
+    function decodeCookie(value) {
         try {
-            await fetch(claimUrl, {
+            return decodeURIComponent(value);
+        } catch (e) {
+            return value;
+        }
+    }
+
+    function cookieToken() {
+        const cookies = document.cookie ? document.cookie.split(';') : [];
+        for (const cookie of cookies) {
+            const item = cookie.trim();
+            if (item.startsWith('XSRF-TOKEN=')) {
+                return decodeCookie(item.slice('XSRF-TOKEN='.length));
+            }
+        }
+        return null;
+    }
+
+    async function claim() {
+        const headers = {
+            'Content-Type': 'application/json',
+            'Accept': 'application/json',
+            'X-Requested-With': 'XMLHttpRequest'
+        };
+
+        const xsrfToken = cookieToken();
+        if (xsrfToken) {
+            headers['X-XSRF-TOKEN'] = xsrfToken;
+        } else {
+            headers['X-CSRF-TOKEN'] = csrf;
+        }
+
+        try {
+            const response = await fetch(claimUrl, {
                 method: 'POST',
-                headers: {
-                    'Content-Type': 'application/json',
-                    'X-CSRF-TOKEN': csrf,
-                    'Accept': 'application/json',
-                    'X-Requested-With': 'XMLHttpRequest'
-                },
+                headers,
                 body: JSON.stringify({ tab_token: token, current_path: currentPath }),
                 credentials: 'same-origin'
             });
-        } catch (e) {}
+
+            if (!response.ok) {
+                // Fallback untuk hosting yang membuang/mengubah header CSRF
+                // pada request pertama (WAF/proxy) atau token HTML yang basi.
+                const retry = await fetch(claimUrl, {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                        'Accept': 'application/json',
+                        'X-Requested-With': 'XMLHttpRequest',
+                        'X-CSRF-TOKEN': csrf
+                    },
+                    body: JSON.stringify({ tab_token: token, current_path: currentPath }),
+                    credentials: 'same-origin'
+                });
+
+                if (!retry.ok) {
+                    console.warn('[simko] Klaim tab gagal:', response.status, retry.status);
+                }
+            }
+        } catch (e) {
+            console.warn('[simko] Klaim tab gagal:', e);
+        }
     }
 
     async function check() {
@@ -61,7 +113,10 @@
         window.location.assign(expiredUrl);
     }
 
-    claim();
+    // Claim dulu sebelum polling status. Di hosting yang lambat, pemeriksaan
+    // status yang berjalan sebelum claim selesai bisa mengira tab baru tidak
+    // aktif dan mengirimnya ke halaman login.
+    claim().then(check);
     setInterval(check, 3000);
     document.addEventListener('visibilitychange', function () {
         if (!document.hidden) check();

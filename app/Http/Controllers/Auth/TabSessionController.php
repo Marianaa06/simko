@@ -6,6 +6,7 @@ use App\Http\Controllers\Controller;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\View\View;
+use Symfony\Component\HttpFoundation\Response;
 
 class TabSessionController extends Controller
 {
@@ -34,6 +35,52 @@ class TabSessionController extends Controller
         return false;
     }
 
+    /**
+     * Token yang dicabut karena tab dengan URL/fitur sama dibuka di tab baru.
+     *
+     * @return list<string>
+     */
+    private function revokedTokens(Request $request): array
+    {
+        $tokens = $request->session()->get('revoked_tab_tokens', []);
+
+        return is_array($tokens) ? array_values(array_filter($tokens, 'is_string')) : [];
+    }
+
+    private function isRevoked(Request $request, string $token): bool
+    {
+        foreach ($this->revokedTokens($request) as $revoked) {
+            if (hash_equals($revoked, $token)) {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
+    private function revokeToken(Request $request, string $token): void
+    {
+        if ($token === '') {
+            return;
+        }
+
+        $revoked = $this->revokedTokens($request);
+        if ($this->isRevoked($request, $token)) {
+            return;
+        }
+
+        $revoked[] = $token;
+        $request->session()->put('revoked_tab_tokens', $revoked);
+    }
+
+    private function unmarkRevoked(Request $request, string $token): void
+    {
+        $revoked = $this->revokedTokens($request);
+        $filtered = array_values(array_filter($revoked, fn ($t) => ! hash_equals((string) $t, $token)));
+
+        $request->session()->put('revoked_tab_tokens', $filtered);
+    }
+
     private function activate(Request $request, string $token): void
     {
         $tokens = $this->knownTokens($request);
@@ -43,6 +90,7 @@ class TabSessionController extends Controller
             $request->session()->put('known_tab_tokens', $tokens);
         }
 
+        $this->unmarkRevoked($request, $token);
         $request->session()->put('active_tab_token', $token);
     }
 
@@ -73,8 +121,12 @@ class TabSessionController extends Controller
 
         $token = $validated['tab_token'];
         $path = $this->pathOf($validated['current_path'] ?? null);
+
+        // Jangan simpan path kosong. Tanpa pagu ini, dua tab baru yang claim
+        // secara bersamaan bisa saling mengosongkan active_tab_path, membuat
+        // status selalu "feature berbeda" dan tidak ada yang mengambil alih.
         $storedActivePath = $request->session()->get('active_tab_path');
-        $activePath = $storedActivePath === null
+        $activePath = $storedActivePath === null || $this->pathOf($storedActivePath) === '/'
             ? $path
             : $this->pathOf($storedActivePath);
 
@@ -85,6 +137,10 @@ class TabSessionController extends Controller
             // Fitur yang sama: token ini menjadi aktif. Tab baru mengambil alih
             // (tab lama jadi tidak aktif); token aktif yang berpindah within
             // fitur yang sama tetap aktif.
+            $previousActiveToken = (string) $request->session()->get('active_tab_token', '');
+            if ($previousActiveToken !== '' && ! hash_equals($previousActiveToken, $token)) {
+                $this->revokeToken($request, $previousActiveToken);
+            }
             $this->activate($request, $token);
             $request->session()->put('active_tab_path', $path);
         } elseif ($isNewTab) {
@@ -94,22 +150,50 @@ class TabSessionController extends Controller
             $request->session()->put('known_tab_tokens', $tokens);
         }
 
-        return response()->json(['ok' => true]);
+        return $this->noStore(response()->json([
+            'ok' => true,
+            'active' => $this->isActive($request, $token, $path),
+        ]));
+    }
+
+    private function isActive(Request $request, string $token, string $currentPath): bool
+    {
+        if ($token !== '' && $this->isRevoked($request, $token)) {
+            return false;
+        }
+
+        $activePath = $this->pathOf($request->session()->get('active_tab_path'));
+        $activeToken = (string) $request->session()->get('active_tab_token', '');
+        $isActiveToken = $token !== '' && $activeToken !== '' && hash_equals($activeToken, $token);
+
+        // Token aktif yang membuka fitur lain tetap aktif di path asalnya.
+        return $isActiveToken
+            || ($this->isKnown($request, $token) && ! $this->sameFeature($currentPath, $activePath));
+    }
+
+    /**
+     * Cegah proxy/cache hosting menyimpan status tab. Status basi membuat tab
+     * baru mengira dirinya tidak aktif dan langsung menampilkan halaman login.
+     */
+    private function noStore(Response $response): Response
+    {
+        $response->headers->set('Cache-Control', 'no-store, no-cache, must-revalidate, max-age=0');
+        $response->headers->set('Pragma', 'no-cache');
+        $response->headers->set('Expires', 'Sat, 01 Jan 2000 00:00:00 GMT');
+
+        return $response;
     }
 
     public function status(Request $request): JsonResponse
     {
         $token = (string) $request->query('tab_token', '');
         $currentPath = $this->pathOf($request->query('current_path'));
-        $activePath = $this->pathOf($request->session()->get('active_tab_path'));
-        $activeToken = (string) $request->session()->get('active_tab_token', '');
-        $isActiveToken = $token !== '' && hash_equals($activeToken, $token);
+        $active = $token !== '' && $this->isActive($request, $token, $currentPath);
 
-        // Token aktif yang membuka fitur lain tetap aktif di path asalnya.
-        $active = $isActiveToken
-            || ($this->isKnown($request, $token) && ! $this->sameFeature($currentPath, $activePath));
+        /** @var JsonResponse $response */
+        $response = $this->noStore(response()->json(['active' => $active]));
 
-        return response()->json(['active' => $active]);
+        return $response;
     }
 
     /**
@@ -119,9 +203,16 @@ class TabSessionController extends Controller
      */
     public function expired(Request $request): View
     {
-        $request->session()->flash('status', 'Halaman ini sudah tidak aktif karena sistem dibuka di tab lain. '
-            .'Silakan gunakan tab yang aktif atau masuk kembali.');
+        $request->session()->flash('status', 'Tab ini tidak aktif karena URL yang sama dibuka di tab lain. '
+            .'Gunakan tab yang aktif, atau login ulang untuk melanjutkan di tab ini.');
 
-        return view('pages::auth.login');
+        $view = view('pages::auth.login');
+        $view->withHeaders([
+            'Cache-Control' => 'no-store, no-cache, must-revalidate, max-age=0',
+            'Pragma' => 'no-cache',
+            'Expires' => 'Sat, 01 Jan 2000 00:00:00 GMT',
+        ]);
+
+        return $view;
     }
 }
