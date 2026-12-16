@@ -67,7 +67,7 @@ class SessionSecurityTest extends TestCase
 
         $this->actingAs($user)
             ->withSession(['last_activity_at' => now()->getTimestamp()])
-            ->get(route('dashboard'))
+            ->get(route('organizations.index'))
             ->assertOk();
     }
 
@@ -105,7 +105,7 @@ class SessionSecurityTest extends TestCase
 
         $this->actingAs($user)
             ->withSession(['last_activity_at' => now()->getTimestamp()])
-            ->get(route('dashboard'))
+            ->get(route('organizations.index'))
             ->assertOk()
             ->assertSee('id="idle-warning"', false)
             ->assertSee('id="idle-countdown"', false)

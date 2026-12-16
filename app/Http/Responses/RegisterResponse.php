@@ -3,7 +3,6 @@
 namespace App\Http\Responses;
 
 use Laravel\Fortify\Contracts\RegisterResponse as RegisterResponseContract;
-use Illuminate\Http\Request;
 
 class RegisterResponse implements RegisterResponseContract
 {
@@ -15,6 +14,6 @@ class RegisterResponse implements RegisterResponseContract
         $request->session()->regenerateToken();
 
         return redirect()->route('login')
-            ->with('status', 'Akun berhasil dibuat. Silakan login.');
+            ->with('status', 'Akun berhasil dibuat. Kami telah mengirim tautan verifikasi ke email Anda. Silakan verifikasi email terlebih dahulu, lalu login.');
     }
 }

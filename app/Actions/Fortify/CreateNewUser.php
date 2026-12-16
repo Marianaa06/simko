@@ -39,6 +39,8 @@ class CreateNewUser implements CreatesNewUsers
 
             $this->recordAgreements($user);
 
+            $user->sendEmailVerificationNotification();
+
             return $user;
         });
     }

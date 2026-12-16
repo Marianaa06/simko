@@ -23,6 +23,7 @@ use App\Http\Controllers\Auth\LoginApprovalController;
 use App\Http\Controllers\Auth\LoginOtpController;
 use App\Http\Controllers\Auth\LoginSessionController;
 use App\Http\Controllers\Auth\TabSessionController;
+use App\Http\Controllers\Auth\VerifyEmailController;
 use App\Http\Controllers\Bendahara\BudgetRequestController as BendaharaBudgetRequestController;
 use App\Http\Controllers\Bendahara\DashboardController as BendaharaDashboardController;
 use App\Http\Controllers\Bendahara\DisbursementController as BendaharaDisbursementController;
@@ -99,6 +100,12 @@ Route::get('/login-konfirmasi/disetujui', [LoginApprovalController::class, 'appr
 Route::get('/login-sesi/{token}/respon', [LoginSessionController::class, 'respondFromEmail'])
     ->middleware('throttle:10,1')
     ->name('login-session.respond');
+
+// Override route verifikasi email Fortify: jangan wajib auth agar user yang
+// baru daftar (belum login) bisa memverifikasi email dari tautan email.
+Route::get('/email/verify/{id}/{hash}', VerifyEmailController::class)
+    ->middleware(['signed', 'throttle:6,1'])
+    ->name('verification.verify');
 
 Route::middleware('auth')
     ->prefix('keamanan')
