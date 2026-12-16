@@ -105,6 +105,24 @@
             color: #64748b;
         }
 
+        .logout-form {
+            margin-top: 18px;
+        }
+
+        .logout-button {
+            border: 1px solid #cbd5e1;
+            background: white;
+            color: #173b82;
+            padding: 10px 18px;
+            border-radius: 8px;
+            font-weight: 600;
+            cursor: pointer;
+        }
+
+        .logout-button:hover {
+            background: #eef2ff;
+        }
+
         @media (max-width: 500px) {
             .organization-card {
                 align-items: flex-start;
@@ -148,8 +166,20 @@
                 </article>
             @empty
                 <div class="empty">
-                    <h3>Belum Ada Organisasi</h3>
-                    <p>Akun kamu belum terdaftar sebagai anggota organisasi aktif.</p>
+                    <h3>{{ $isSystemAdmin ? 'Belum Ada Organisasi Aktif' : 'Belum Ada Organisasi' }}</h3>
+
+                    @if ($isSystemAdmin)
+                        <p>Belum ada organisasi aktif. Tambahkan atau aktifkan organisasi terlebih dahulu melalui menu administrasi.</p>
+                    @else
+                        <p>Akun Anda belum terdaftar sebagai anggota organisasi aktif. Hubungi Admin atau Super Admin untuk menambahkan Anda ke organisasi, lalu muat ulang halaman ini.</p>
+                    @endif
+
+                    <form method="POST" action="{{ route('logout') }}" class="logout-form">
+                        @csrf
+                        <button type="submit" class="logout-button">
+                            Logout
+                        </button>
+                    </form>
                 </div>
             @endforelse
         </section>

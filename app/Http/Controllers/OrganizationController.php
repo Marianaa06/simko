@@ -27,6 +27,7 @@ class OrganizationController extends Controller
 
         return view('organizations.select', [
             'organizations' => $organizations,
+            'isSystemAdmin' => $user->isSystemAdmin(),
         ]);
     }
 

@@ -245,9 +245,15 @@
             <p>Informasi pengguna dan keanggotaan organisasi.</p>
         </div>
 
-        <a href="{{ route('admin.members.create') }}" class="btn-add">
-            + Tambah Anggota
-        </a>
+        <div style="display:flex;gap:10px;flex-wrap:wrap;">
+            <a href="{{ route('admin.members.create') }}" class="btn-add">
+                + Tambah Anggota
+            </a>
+
+            <a href="{{ route('admin.members.attach') }}" class="btn-add">
+                + Daftarkan User Existing
+            </a>
+        </div>
     </div>
 
     @if(session('success'))

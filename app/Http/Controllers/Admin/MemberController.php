@@ -8,6 +8,8 @@ use App\Models\Role;
 use App\Models\User;
 use App\Services\AuditLogService;
 use App\Services\LoginSecurityService;
+use Illuminate\Contracts\View\View;
+use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Validation\Rule;
@@ -94,7 +96,7 @@ class MemberController extends Controller
         $query = User::query()->with([
             'organizations' => function ($query) {
                 $query->withPivot(['role_id', 'is_active']);
-            }
+            },
         ]);
 
         if (! $this->isSystemAdmin()) {
@@ -186,7 +188,7 @@ class MemberController extends Controller
         app(AuditLogService::class)->record(
             action: 'CREATE',
             module: 'Data Anggota',
-            description: 'Menambahkan anggota ' . $user->name,
+            description: 'Menambahkan anggota '.$user->name,
             newValues: [
                 'name' => $user->name,
                 'email' => $user->email,
@@ -197,6 +199,114 @@ class MemberController extends Controller
 
         return redirect()->route('admin.members.index')
             ->with('success', 'Anggota berhasil ditambahkan.');
+    }
+
+    /**
+     * Daftarkan pengguna yang sudah punya akun ke dalam organisasi.
+     *
+     * Pendaftaran publik sengaja tidak memberikan keanggotaan organisasi.
+     * Admin perlu jalur ini untuk menetapkan user yang sudah verifikasi email.
+     */
+    public function attach(Request $request): View
+    {
+        $organizations = $this->accessibleOrganizations();
+        $requestedOrganizationId = $request->integer('organization_id');
+        $organization = $requestedOrganizationId > 0
+            ? $organizations->firstWhere('id', $requestedOrganizationId)
+            : $organizations->first();
+
+        $users = collect();
+
+        if ($organization) {
+            $search = trim($request->string('q')->toString());
+
+            $users = User::query()
+                ->whereDoesntHave('organizations', function ($query) use ($organization) {
+                    $query->where('organizations.id', $organization->id)
+                        ->where('organization_user.is_active', true);
+                })
+                ->when(! $this->isSystemAdmin(), function ($query) {
+                    $query->where('is_system_admin', false)
+                        ->where('is_super_admin', false);
+                })
+                ->when($search !== '', function ($query) use ($search) {
+                    $query->where(function ($query) use ($search) {
+                        $query->where('name', 'like', '%'.$search.'%')
+                            ->orWhere('email', 'like', '%'.$search.'%');
+                    });
+                })
+                ->orderBy('name')
+                ->get();
+        }
+
+        return view('admin.members.attach', [
+            'organizations' => $organizations,
+            'organization' => $organization,
+            'users' => $users,
+            'roles' => $this->orgRoles(),
+        ]);
+    }
+
+    public function attachStore(Request $request): RedirectResponse
+    {
+        $validated = $request->validate([
+            'user_id' => ['required', 'integer', 'exists:users,id'],
+            'organization_id' => ['required', 'integer', 'exists:organizations,id'],
+            'role_id' => ['required', 'integer', 'exists:roles,id'],
+        ]);
+
+        $this->ensureOrganizationAccess((int) $validated['organization_id']);
+
+        $organization = Organization::where('is_active', true)
+            ->findOrFail($validated['organization_id']);
+        $user = User::findOrFail($validated['user_id']);
+        $role = Role::whereNotIn('name', ['super_admin'])
+            ->findOrFail($validated['role_id']);
+
+        $this->ensureCanManageSystemAccount($user);
+
+        $existing = $user->organizations()
+            ->where('organizations.id', $organization->id)
+            ->withPivot(['role_id', 'is_active'])
+            ->first();
+
+        if ($existing && $existing->pivot->getAttribute('is_active')) {
+            return redirect()->route('admin.members.attach', [
+                'organization_id' => $organization->id,
+            ])->with('error', 'Pengguna ini sudah menjadi anggota aktif organisasi tersebut.');
+        }
+
+        if ($existing) {
+            $user->organizations()->updateExistingPivot($organization->id, [
+                'role_id' => $role->id,
+                'is_active' => true,
+            ]);
+            $description = 'Mengaktifkan kembali keanggotaan '.$user->name;
+            $action = 'UPDATE';
+        } else {
+            $user->organizations()->attach($organization->id, [
+                'role_id' => $role->id,
+                'is_active' => true,
+            ]);
+            $description = 'Menetapkan pengguna terdaftar '.$user->name.' sebagai anggota';
+            $action = 'CREATE';
+        }
+
+        app(AuditLogService::class)->record(
+            action: $action,
+            module: 'Data Anggota',
+            description: $description,
+            newValues: [
+                'user_id' => $user->id,
+                'organization' => $organization->name,
+                'role_id' => $role->id,
+                'is_active' => true,
+            ]
+        );
+
+        return redirect()->route('admin.members.index', [
+            'organization_id' => $organization->id,
+        ])->with('success', 'Pengguna berhasil ditetapkan sebagai anggota organisasi.');
     }
 
     public function edit(User $member)
@@ -246,7 +356,7 @@ class MemberController extends Controller
         app(AuditLogService::class)->record(
             action: 'UPDATE',
             module: 'Data Anggota',
-            description: 'Memperbarui data anggota ' . $member->name,
+            description: 'Memperbarui data anggota '.$member->name,
             oldValues: $oldValues,
             newValues: [
                 'name' => $member->name,
@@ -275,7 +385,7 @@ class MemberController extends Controller
             ->where('organizations.id', $organization->id)
             ->first();
 
-        if (!$membership) {
+        if (! $membership) {
             abort(404, 'Anggota tidak terdaftar di organisasi tersebut.');
         }
 
@@ -291,9 +401,9 @@ class MemberController extends Controller
         app(AuditLogService::class)->record(
             action: 'UPDATE',
             module: 'Data Anggota',
-            description: 'Mengubah peran ' . $user->name .
-                ' dari ' . ($oldRole?->display_name ?? 'Tidak diketahui') .
-                ' menjadi ' . $newRole->display_name,
+            description: 'Mengubah peran '.$user->name.
+                ' dari '.($oldRole?->display_name ?? 'Tidak diketahui').
+                ' menjadi '.$newRole->display_name,
             oldValues: ['role_id' => $oldRoleId],
             newValues: ['role_id' => $newRole->id]
         );
@@ -322,12 +432,12 @@ class MemberController extends Controller
             ->where('organizations.id', $organization->id)
             ->first();
 
-        if (!$membership) {
+        if (! $membership) {
             abort(404, 'Anggota tidak terdaftar di organisasi tersebut.');
         }
 
         $currentStatus = (bool) $membership->pivot->is_active;
-        $newStatus = !$currentStatus;
+        $newStatus = ! $currentStatus;
 
         $user->organizations()->updateExistingPivot($organization->id, [
             'is_active' => $newStatus,
@@ -337,8 +447,8 @@ class MemberController extends Controller
             action: 'UPDATE',
             module: 'Data Anggota',
             description: $newStatus
-                ? 'Mengaktifkan anggota ' . $user->name
-                : 'Menonaktifkan anggota ' . $user->name,
+                ? 'Mengaktifkan anggota '.$user->name
+                : 'Menonaktifkan anggota '.$user->name,
             oldValues: ['is_active' => $currentStatus],
             newValues: ['is_active' => $newStatus]
         );
@@ -375,7 +485,7 @@ class MemberController extends Controller
             app(AuditLogService::class)->record(
                 action: 'UPDATE',
                 module: 'Akun Sistem',
-                description: 'Mempromosikan ' . $user->name . ' menjadi Super Admin',
+                description: 'Mempromosikan '.$user->name.' menjadi Super Admin',
                 oldValues: ['is_super_admin' => false],
                 newValues: ['is_super_admin' => true, 'is_system_admin' => true],
                 userId: auth()->id(),
@@ -404,7 +514,7 @@ class MemberController extends Controller
         app(AuditLogService::class)->record(
             action: 'UPDATE',
             module: 'Akun Sistem',
-            description: 'Menurunkan ' . $user->name . ' menjadi Admin Sistem',
+            description: 'Menurunkan '.$user->name.' menjadi Admin Sistem',
             oldValues: ['is_super_admin' => true],
             newValues: ['is_super_admin' => false, 'is_system_admin' => true],
             userId: auth()->id(),

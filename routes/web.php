@@ -246,6 +246,14 @@ Route::middleware(['auth', 'role:super_admin'])
             ->name('update-system-role');
     });
 
+Route::get('/admin/members/attach', [MemberController::class, 'attach'])
+    ->middleware(['auth', 'role:admin'])
+    ->name('admin.members.attach');
+
+Route::post('/admin/members/attach', [MemberController::class, 'attachStore'])
+    ->middleware(['auth', 'role:admin'])
+    ->name('admin.members.attach.store');
+
 Route::resource('/admin/members', MemberController::class)
     ->only(['index', 'create', 'store', 'edit', 'update'])
     ->middleware(['auth', 'role:admin'])
